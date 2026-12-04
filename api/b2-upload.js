@@ -128,10 +128,18 @@ function publicUrl(downloadUrl, bucketName, fileName) {
 
 function safeRelativePath(name) {
   const value = String(name || '');
-  if (!value.startsWith('uploads/')) return null;
+  if (!value.startsWith('uploads/') && !value.startsWith('thumbs/')) return null;
   if (value.length > 300 || value.includes('..') || value.includes('\\')) return null;
-  if (!/^uploads\/[^\r\n]+$/.test(value)) return null;
+  if (!/^(uploads|thumbs)\/[^\r\n]+$/.test(value)) return null;
   return value;
+}
+
+function safeImagePath(value) {
+  const v = String(value || '').trim();
+  if (!v || v.length > 300) return '';
+  if (!/^(\/assets\/|https:\/\/)/.test(v)) return '';
+  if (v.includes('..') || v.includes("'") || v.includes('"')) return '';
+  return v;
 }
 
 async function readJsonBody(req) {
@@ -170,17 +178,21 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: '正文太长', message: '正文请控制在 20 万字节以内' });
     }
 
+    const isPrivate = Boolean(body.private);
     const rawMedia = Array.isArray(body.media) ? body.media.slice(0, 12) : [];
     const media = [];
 
     for (const item of rawMedia) {
       const fileName = safeRelativePath(item && item.fileName);
       if (!fileName) continue;
+      const thumbFileName = safeRelativePath(item && item.thumbFileName);
       const type = item.type === 'video' ? 'video' : 'image';
       media.push({
         type,
         url: publicUrl('__DOWNLOAD__', '__BUCKET__', fileName), // 先占位，拿到 downloadUrl 后替换
         fileName,
+        thumbFileName,
+        thumbUrl: thumbFileName ? publicUrl('__DOWNLOAD__', '__BUCKET__', thumbFileName) : null,
         mimetype: String(item.mimetype || 'application/octet-stream').slice(0, 120),
         name: String(item.name || '').slice(0, 200),
         size: Number(item.size) || 0
@@ -196,13 +208,19 @@ export default async function handler(req, res) {
 
     for (const item of media) {
       item.url = publicUrl(downloadUrl, bucketName, item.fileName);
+      if (item.thumbFileName) item.thumbUrl = publicUrl(downloadUrl, bucketName, item.thumbFileName);
       delete item.fileName;
+      delete item.thumbFileName;
     }
 
     const post = {
       type: 'shuoshuo',
       content,
       background: String(body.background || '').slice(0, 500),
+      backgroundImage: safeImagePath(body.backgroundImage),
+      font: String(body.font || '').slice(0, 80),
+      textColor: String(body.textColor || '').slice(0, 32),
+      private: isPrivate,
       avatar: 'Sakino.JPG',
       nickname: 'Sakino',
       time: new Date().toISOString(),
@@ -210,7 +228,8 @@ export default async function handler(req, res) {
     };
 
     const stamp = Date.now();
-    const metaName = `metadata/${stamp}-${randomBytes(4).toString('hex')}.json`;
+    const folder = isPrivate ? 'metadata-private' : 'metadata';
+    const metaName = `${folder}/${stamp}-${randomBytes(4).toString('hex')}.json`;
     const metaBuffer = Buffer.from(JSON.stringify(post), 'utf8');
     await uploadBuffer(apiUrl, authToken, bucketId, metaName, 'application/json', metaBuffer);
 

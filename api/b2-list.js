@@ -5,12 +5,20 @@
 // 导致 authRes.json() 报 "Unexpected token '<'"。
 
 const B2_AUTH_URL = 'https://api.backblazeb2.com/b2api/v2/b2_authorize_account';
+const ADMIN_HASH = '8d84b4842f6536d00ecf8ab68c1756696090d4487ddef4b12ba918b2ea917f90';
 
 function cleanEnv(value) {
   return String(value || '')
     .trim()
     .replace(/^["']+|["']+$/g, '')
     .trim();
+}
+
+function isAuthorized(req) {
+  const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
+  const headers = req.headers || {};
+  if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;
+  return headers['x-gallery-auth'] === ADMIN_HASH;
 }
 
 async function authorizeB2() {
@@ -64,6 +72,15 @@ export default async function handler(req, res) {
     return res.status(400).json({
       error: '缺少必要参数',
       message: '必须提供 bucketId 参数'
+    });
+  }
+
+  // 私密内容的列表只允许管理员拉取
+  if (prefix.startsWith('metadata-private') && !isAuthorized(req)) {
+    return res.status(403).json({
+      error: '未授权',
+      code: 'unauthorized',
+      message: '私密内容仅管理员可见'
     });
   }
 
