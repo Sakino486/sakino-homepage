@@ -1,74 +1,144 @@
-export default async (req, res) => {
-  // 1. 验证查询参数
-  const { bucketId, prefix } = req.query;
+// api/b2-list.js
+// 直接调用 Backblaze B2，不再通过 VERCEL_URL 反向请求自己的 /api/b2-auth。
+// 原因：Vercel 的部署域名（*.vercel.app 的 deployment URL）默认被 Deployment Protection
+// 保护，服务器端 fetch 它会被重定向到 vercel.com 登录页并返回 HTML，
+// 导致 authRes.json() 报 "Unexpected token '<'"。
+
+const B2_AUTH_URL = 'https://api.backblazeb2.com/b2api/v2/b2_authorize_account';
+
+function cleanEnv(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^["']+|["']+$/g, '')
+    .trim();
+}
+
+async function authorizeB2() {
+  const keyId = cleanEnv(process.env.B2_KEY_ID);
+  const appKey = cleanEnv(process.env.B2_APP_KEY);
+
+  if (!keyId || !appKey) {
+    const err = new Error('Backblaze 凭证未配置，请在 Vercel 环境变量中设置 B2_KEY_ID 和 B2_APP_KEY');
+    err.code = 'missing_credentials';
+    throw err;
+  }
+
+  const authRes = await fetch(B2_AUTH_URL, {
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${keyId}:${appKey}`, 'utf8').toString('base64')}`,
+      Accept: 'application/json'
+    }
+  });
+
+  const authText = await authRes.text();
+
+  let authData;
+  try {
+    authData = JSON.parse(authText);
+  } catch (e) {
+    const err = new Error(`B2 授权接口返回了非 JSON 内容（HTTP ${authRes.status}）`);
+    err.code = 'bad_auth_response';
+    throw err;
+  }
+
+  if (!authRes.ok) {
+    const err = new Error(
+      `B2 授权失败：${authData.code || authRes.status}${authData.message ? `（${authData.message}）` : ''}`
+    );
+    err.code = authData.code || 'auth_failed';
+    throw err;
+  }
+
+  return {
+    apiUrl: authData.apiUrl,
+    authToken: authData.authorizationToken,
+    downloadUrl: authData.downloadUrl || process.env.B2_DOWNLOAD_URL || 'https://f005.backblazeb2.com'
+  };
+}
+
+export default async function handler(req, res) {
+  const bucketId = cleanEnv(req.query && req.query.bucketId);
+  const prefix = (req.query && req.query.prefix) || '';
+
   if (!bucketId) {
-    return res.status(400).json({ 
-      error: "缺少必要参数",
-      message: "必须提供 bucketId 参数"
+    return res.status(400).json({
+      error: '缺少必要参数',
+      message: '必须提供 bucketId 参数'
     });
   }
 
   try {
-    // 2. 获取授权 (添加错误处理)
-    const authRes = await fetch(`${process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : req.headers.origin}/api/b2-auth`);
-    
-    if (!authRes.ok) {
-      throw new Error(`授权失败: ${authRes.status}`);
-    }
+    const { apiUrl, authToken, downloadUrl } = await authorizeB2();
 
-    const { apiUrl, authToken } = await authRes.json();
-    if (!apiUrl || !authToken) {
-      throw new Error("无效的授权响应");
-    }
-
-    // 3. 获取文件列表 (添加超时处理)
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000); // 10秒超时
+    const timer = setTimeout(() => controller.abort(), 10000);
 
-    const listRes = await fetch(`${apiUrl}/b2api/v2/b2_list_file_names`, {
-      method: 'POST',
-      headers: { 
-        'Authorization': authToken,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ 
-        bucketId,
-        prefix: prefix || "",
-        maxFileCount: 1000,
-        delimiter: "/"  // 添加分隔符以便目录结构
-      }),
-      signal: controller.signal
-    });
+    let listRes;
+    let listText;
+    try {
+      listRes = await fetch(`${apiUrl}/b2api/v2/b2_list_file_names`, {
+        method: 'POST',
+        headers: {
+          Authorization: authToken,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          bucketId,
+          prefix,
+          maxFileCount: 1000,
+          delimiter: '/'
+        }),
+        signal: controller.signal
+      });
+      listText = await listRes.text();
+    } finally {
+      clearTimeout(timer);
+    }
 
-    clearTimeout(timeout);
+    let listData;
+    try {
+      listData = JSON.parse(listText);
+    } catch (e) {
+      return res.status(502).json({
+        error: 'B2 返回了非 JSON 内容',
+        code: 'bad_list_response',
+        details: `HTTP ${listRes.status}`
+      });
+    }
 
     if (!listRes.ok) {
-      const errorData = await listRes.json();
-      throw new Error(`B2 API错误: ${errorData.code || listRes.status}`);
+      return res.status(502).json({
+        error: 'B2 拒绝列出文件',
+        code: listData.code || 'list_failed',
+        details: listData.message || `HTTP ${listRes.status}`,
+        tip: '请确认 B2 应用密钥对该存储桶有 Read 权限，且 bucketId 正确'
+      });
     }
 
-    // 4. 处理响应数据
-    const listData = await listRes.json();
-    
-    // 过滤无效文件
-    const validFiles = (listData.files || []).filter(file => 
-      file.fileName && file.fileId
-    );
+    const files = (listData.files || []).filter((file) => file && file.fileName && file.fileId);
 
-    res.status(200).json({
-      files: validFiles,
-      nextFileName: listData.nextFileName, // 用于分页
-      nextFileId: listData.nextFileId
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    return res.status(200).json({
+      files,
+      nextFileName: listData.nextFileName || null,
+      downloadUrl,
+      bucketId
     });
-
   } catch (error) {
     console.error('[B2 List Error]', error);
-    res.status(500).json({ 
-      error: "获取文件列表失败",
+
+    const tips = {
+      missing_credentials: '请在 Vercel 项目 Settings → Environment Variables 里配置 B2_KEY_ID 和 B2_APP_KEY',
+      bad_auth_token: 'B2 不认识这个 keyID：密钥可能已被删除或过期，请在 Backblaze 重新创建一个 Application Key',
+      unauthorized: 'keyID 存在但 applicationKey 不对，请重新复制完整密钥',
+      expired_auth_token: '密钥已过期，请在 Backblaze 重新创建一个不设过期时间的 Application Key'
+    };
+
+    return res.status(500).json({
+      error: '获取文件列表失败',
+      code: error.code || 'unknown',
       details: error.message,
-      tip: error.message.includes('授权') ? 
-        "请检查授权服务是否正常" : 
-        "请检查bucketId是否正确"
+      tip: tips[error.code] || '请检查 B2 凭证与 bucketId'
     });
   }
-};
+}

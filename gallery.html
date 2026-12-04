@@ -30,7 +30,9 @@
     
     .content-container {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      align-items: start;
+      justify-items: center;
       gap: 20px;
       padding: 20px;
       max-width: 1200px;
@@ -44,6 +46,8 @@
       box-shadow: 0 4px 8px rgba(0,0,0,0.1);
       transition: transform 0.3s;
       aspect-ratio: 1;
+      width: 100%;
+      max-width: 480px;
     }
     
     .shuoshuo-item {
@@ -69,6 +73,7 @@
       border-radius: 50%;
       object-fit: cover;
       margin-right: 10px;
+      flex: 0 0 40px;
     }
     
     .user-info {
@@ -97,6 +102,14 @@
       margin-top: 10px;
     }
     
+    .media-container.single {
+      grid-template-columns: 1fr;
+    }
+    
+    .media-container.single .media-thumbnail {
+      height: 240px;
+    }
+    
     .media-thumbnail {
       width: 100%;
       height: 100px;
@@ -109,8 +122,8 @@
       transform: translateY(-5px);
     }
     
-    .content-item img,
-    .content-item video {
+    .content-item > img,
+    .content-item > video {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -195,6 +208,27 @@
       box-shadow: 0 5px 15px rgba(0,0,0,0.2);
       z-index: 1000;
       text-align: center;
+      display: none;
+    }
+    
+    #adminToggle {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.08);
+      color: #666;
+      font-size: 16px;
+      cursor: pointer;
+      z-index: 100;
+      transition: background 0.3s;
+    }
+    
+    #adminToggle:hover {
+      background: rgba(0, 0, 0, 0.18);
     }
     
     .auth-panel input {
@@ -277,6 +311,8 @@
   <button class="post-btn" id="postBtn" title="发布内容">
     <i class="fas fa-pen"></i>
   </button>
+
+  <button id="adminToggle" title="管理员入口">⚙</button>
   
   <div class="auth-panel" id="authPanel">
     <h3>管理员登录</h3>
@@ -297,6 +333,9 @@
       bucketId: "56fa12372214408991760c18",
       downloadUrl: "https://f005.backblazeb2.com"
     };
+
+    // 管理员口令的 SHA-256（与服务端 api/b2-upload.js 中的 ADMIN_HASH 保持一致）
+    const ADMIN_HASH = '8d84b4842f6536d00ecf8ab68c1756696090d4487ddef4b12ba918b2ea917f90';
 
     const userInfo = {
       avatar: 'https://via.placeholder.com/50',
@@ -360,13 +399,23 @@
     }
     
     function checkAuthStatus() {
-      if (localStorage.getItem('gallery_auth') === 'true') {
+      const authed = localStorage.getItem('gallery_auth') === 'true'
+        && Boolean(sessionStorage.getItem('gallery_pw'));
+      if (authed) {
         document.getElementById('authPanel').style.display = 'none';
         document.getElementById('postBtn').style.display = 'block';
       } else {
-        document.getElementById('authPanel').style.display = 'block';
+        document.getElementById('authPanel').style.display = 'none';
         document.getElementById('postBtn').style.display = 'none';
         document.getElementById('postPanel').style.display = 'none';
+      }
+    }
+    
+    function toggleAuthPanel() {
+      const panel = document.getElementById('authPanel');
+      panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+      if (panel.style.display === 'block') {
+        document.getElementById('password').focus();
       }
     }
     
@@ -375,8 +424,10 @@
       try {
         const hashed = await sha256(password);
         
-        if (hashed === 'a7ad9618cc9a53cc8fd44f27383f0fb58d5808ae0d8b5888935ffd30e20713b3') {
+        if (hashed === ADMIN_HASH) {
           localStorage.setItem('gallery_auth', 'true');
+          sessionStorage.setItem('gallery_pw', password);
+          document.getElementById('password').value = '';
           checkAuthStatus();
           updateStatus('管理员模式已激活');
         } else {
@@ -422,13 +473,15 @@
         // 通过代理获取文件列表
         const listRes = await fetch(`/api/b2-list?bucketId=${B2_CONFIG.bucketId}&prefix=metadata/`);
         if (!listRes.ok) {
-          throw new Error(`获取文件列表失败: ${listRes.status}`);
+          let info = null;
+          try { info = await listRes.json(); } catch (e) { /* 不是 JSON 就忽略 */ }
+          throw new Error((info && (info.tip || info.message || info.details)) || `获取文件列表失败: ${listRes.status}`);
         }
         
         const listData = await listRes.json();
         
         if (!listData.files || listData.files.length === 0) {
-          updateStatus('存储桶中没有元数据文件');
+          updateStatus('这里还空着，登录后点右下角 ✎ 发布第一条吧');
           return;
         }
 
@@ -493,13 +546,13 @@
                 </div>
                 <div class="shuoshuo-text">${post.content}</div>
                 ${post.media && post.media.length > 0 ? `
-                  <div class="media-container">
+                  <div class="media-container${post.media.length === 1 ? ' single' : ''}">
                     ${post.media.map(media => `
                       ${media.type === 'image' ? `
-                        <img src="${media.url}" class="media-thumbnail" 
+                        <img src="${media.url}" class="media-thumbnail" loading="lazy"
                              onclick="openLightbox('${media.url}', 'image')">
                       ` : `
-                        <video class="media-thumbnail" onclick="openLightbox('${media.url}', 'video')">
+                        <video class="media-thumbnail" preload="metadata" onclick="openLightbox('${media.url}', 'video')">
                           <source src="${media.url}" type="${media.mimetype}">
                         </video>
                       `}
@@ -521,41 +574,177 @@
       }).join('');
     }
 
-    // ===== 发布内容到B2 =====
+    // ===== 发布：浏览器直传 B2（Vercel 只发凭证、写记录，不再中转文件）=====
+    const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 单文件 2GB 上限（B2 单次上传支持到 5GB）
+
+    // 只有特别大的图才压缩；10MB 以下保持原图
+    async function compressImage(file) {
+      try {
+        if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+        if (file.size <= 10 * 1024 * 1024) return file;
+
+        const bitmap = await createImageBitmap(file);
+        const maxSide = 3000;
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx2d = canvas.getContext('2d');
+        ctx2d.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        if (bitmap.close) bitmap.close();
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+        if (!blob) return file;
+
+        const newName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+        return new File([blob], newName, { type: 'image/jpeg', lastModified: Date.now() });
+      } catch (e) {
+        console.warn('图片压缩失败，改用原图', e);
+        return file;
+      }
+    }
+
+    function safeFileName(name) {
+      const cleaned = String(name || 'file')
+        .replace(/[\x00-\x1f\x7f/\\?%*:|"<>]+/g, '_')
+        .replace(/^[_\s]+|[_\s]+$/g, '')
+        .slice(-80);
+      return cleaned || 'file';
+    }
+
+    function authHeaders(json) {
+      const headers = {
+        'x-gallery-auth': ADMIN_HASH,
+        'x-gallery-password': sessionStorage.getItem('gallery_pw') || ''
+      };
+      if (json) headers['Content-Type'] = 'application/json';
+      return headers;
+    }
+
+    function handleAuthFailure(status) {
+      if (status !== 401) return;
+      localStorage.removeItem('gallery_auth');
+      sessionStorage.removeItem('gallery_pw');
+      checkAuthStatus();
+    }
+
+    function uploadFileToB2(file, fileName, sign, onProgress) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', sign.uploadUrl, true);
+        xhr.setRequestHeader('Authorization', sign.uploadToken);
+        xhr.setRequestHeader('X-Bz-File-Name', encodeURIComponent(fileName));
+        xhr.setRequestHeader('X-Bz-Content-Sha1', 'do_not_verify');
+        xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+        xhr.timeout = 0;
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              resolve(JSON.parse(xhr.responseText));
+            } catch (err) {
+              reject(new Error('B2 返回内容无法解析'));
+            }
+          } else {
+            reject(new Error(`上传失败 (HTTP ${xhr.status}) ${(xhr.responseText || '').slice(0, 200)}`));
+          }
+        };
+        xhr.onerror = () => reject(new Error('上传失败：网络错误（如果每次都在 0% 失败，可能是 B2 的 CORS 规则没放行）'));
+        xhr.onabort = () => reject(new Error('上传已取消'));
+        xhr.send(file);
+      });
+    }
+
     async function publishContent() {
       const editor = document.getElementById('shuoshuoEditor');
       const content = editor.innerHTML;
       const mediaInput = document.getElementById('mediaUpload');
-      
-      if (!content.trim() && mediaInput.files.length === 0) {
+      const selectedFiles = Array.from(mediaInput.files);
+
+      if (!content.trim() && selectedFiles.length === 0) {
         alert('内容或媒体文件不能为空');
         return;
       }
-      
-      try {
-        updateStatus('正在发布内容到B2...');
-        
-        // 准备表单数据
-        const formData = new FormData();
-        formData.append('content', content);
-        formData.append('background', editor.style.background || '');
-        
-        // 添加媒体文件
-        Array.from(mediaInput.files).forEach(file => {
-          formData.append('file', file);
-        });
 
-        // 通过代理上传
-        const uploadRes = await fetch(`/api/b2-upload?bucketId=${B2_CONFIG.bucketId}`, {
-          method: 'POST',
-          body: formData
-        });
-        
-        if (!uploadRes.ok) {
-          throw new Error(`上传失败: ${uploadRes.status}`);
+      const tooBig = selectedFiles.find(f => f.size > MAX_FILE_BYTES);
+      if (tooBig) {
+        alert(`「${tooBig.name}」超过单文件 2GB 上限，请压缩或分割后再上传。`);
+        return;
+      }
+
+      try {
+        if (selectedFiles.some(f => f.type.startsWith('image/') && f.size > 10 * 1024 * 1024)) {
+          updateStatus('图片较大，正在压缩...');
         }
 
-        // 重新加载内容
+        const filesToUpload = await Promise.all(selectedFiles.map(compressImage));
+
+        updateStatus('正在获取上传凭证...');
+        const signRes = await fetch('/api/b2-sign', {
+          method: 'POST',
+          headers: authHeaders(true),
+          body: JSON.stringify({ bucketId: B2_CONFIG.bucketId })
+        });
+
+        if (!signRes.ok) {
+          const info = await signRes.json().catch(() => null);
+          handleAuthFailure(signRes.status);
+          throw new Error((info && (info.message || info.error)) || `获取上传凭证失败: ${signRes.status}`);
+        }
+
+        const sign = await signRes.json();
+        const media = [];
+
+        for (let i = 0; i < filesToUpload.length; i += 1) {
+          const file = filesToUpload[i];
+          const fileName = `uploads/${Date.now()}-${Math.random().toString(16).slice(2, 8)}-${safeFileName(file.name)}`;
+
+          updateStatus(`正在上传 ${i + 1}/${filesToUpload.length} · 0%`);
+          try {
+            await uploadFileToB2(file, fileName, sign, (progress) => {
+              updateStatus(`正在上传 ${i + 1}/${filesToUpload.length} · ${Math.round(progress * 100)}%`);
+            });
+          } catch (uploadError) {
+            // 小文件失败自动重试一次；大文件避免重复消耗流量，交给用户决定
+            if (file.size > 100 * 1024 * 1024) throw uploadError;
+            updateStatus(`上传中断，正在重试 ${i + 1}/${filesToUpload.length}...`);
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            await uploadFileToB2(file, fileName, sign, (progress) => {
+              updateStatus(`正在重试 ${i + 1}/${filesToUpload.length} · ${Math.round(progress * 100)}%`);
+            });
+          }
+
+          media.push({
+            fileName,
+            type: file.type.startsWith('video/') ? 'video' : 'image',
+            mimetype: file.type || 'application/octet-stream',
+            name: file.name,
+            size: file.size
+          });
+        }
+
+        updateStatus('文件已上传，正在保存记录...');
+        const pubRes = await fetch('/api/b2-upload', {
+          method: 'POST',
+          headers: authHeaders(true),
+          body: JSON.stringify({
+            bucketId: B2_CONFIG.bucketId,
+            content,
+            background: editor.style.background || '',
+            media
+          })
+        });
+
+        if (!pubRes.ok) {
+          const info = await pubRes.json().catch(() => null);
+          handleAuthFailure(pubRes.status);
+          throw new Error((info && (info.message || info.error)) || `保存记录失败: ${pubRes.status}`);
+        }
+
         await loadContentFromB2();
         togglePostPanel();
         updateStatus('内容发布成功！');
@@ -573,6 +762,10 @@
       document.getElementById('postBtn').addEventListener('click', togglePostPanel);
       document.getElementById('cancelBtn').addEventListener('click', togglePostPanel);
       document.getElementById('submitBtn').addEventListener('click', publishContent);
+      document.getElementById('adminToggle').addEventListener('click', toggleAuthPanel);
+      document.getElementById('password').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyPassword();
+      });
       
       document.getElementById('fontSelector').addEventListener('change', changeFont);
       document.getElementById('colorSelector').addEventListener('input', changeColor);

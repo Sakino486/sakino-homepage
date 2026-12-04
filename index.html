@@ -398,7 +398,8 @@
         this.updateAllContent();
         this.bindEvents();
         this.updateBackground();
-        this.registerServiceWorker();
+        // Service Worker 文件并不存在，注册只会产生 404；页面顶部已有注销逻辑
+        // this.registerServiceWorker();
         this.setupShareButtons();
         this.trackPageView();
       }
