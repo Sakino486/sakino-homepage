@@ -63,7 +63,7 @@
   main {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 28px 20px 64px;
+    padding: 28px 20px 48px;
   }
   .post-grid {
     display: grid;
@@ -1352,7 +1352,8 @@
   @media (max-width: 560px) {
     .post-grid { grid-template-columns: 1fr; }
     .site-header { padding: 52px 16px 96px; }
-    main { padding: 22px 16px calc(44px + env(safe-area-inset-bottom)); }
+    main { padding: 22px 16px calc(26px + env(safe-area-inset-bottom)); }
+    .load-more-wrap { margin-top: 16px; }
     .space-actions { gap: 18px; bottom: 12px; padding: 0 16px; }
     .site-header .space-action .icon-circle { width: 36px; height: 36px; }
     .admin-entry { top: 12px; right: 12px; padding: 6px 11px; font-size: 12px; }
