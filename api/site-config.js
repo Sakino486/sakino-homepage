@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/site-config.js
 // 空间站的全局设置（目前只有背景图）。GET 公开读取，POST 仅管理员可写。
 
@@ -17,6 +18,8 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;

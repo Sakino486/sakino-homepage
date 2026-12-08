@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/visits.js
 // 访问日志：访客打开空间时记录一条（每个标签页一次），管理员可以查看最近记录。
 
@@ -19,6 +20,8 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;

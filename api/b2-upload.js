@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/b2-upload.js
 // 只负责“写记录”：浏览器已经直传文件到 B2，这里接收 JSON 元数据并写一条 metadata/*.json。
 // 不再中转文件，因此不受 4.5MB 限制。
@@ -23,6 +24,8 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;

@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/backgrounds.js
 // 列出已经上传到 B2 的背景图（空间顶部 / 卡片）以及相册图片（uploads）。
 // 公开只读，方便管理员换个设备也能看到自己上传过的图片。
@@ -61,7 +62,50 @@ function baseOf(fileName) {
   return name.replace(/\.[^.]+$/, '').toLowerCase();
 }
 
+function isAuthorized(req) {
+  return verifyToken(req.headers && req.headers['x-gallery-token']);
+}
+
+async function deleteByName(apiUrl, token, bucketId, fileName) {
+  const files = await list(apiUrl, token, bucketId, fileName, 5);
+  const target = files.find((file) => file.fileName === fileName);
+  if (!target) return false;
+  const res = await fetch(`${apiUrl}/b2api/v2/b2_delete_file_version`, {
+    method: 'POST',
+    headers: { Authorization: token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName: target.fileName, fileId: target.fileId })
+  });
+  if (!res.ok) throw fail('delete_failed', `删除背景失败：${res.status}`, 502);
+  return true;
+}
+
 export default async function handler(req, res) {
+  if (req.method === 'POST') {
+    if (!isAuthorized(req)) {
+      return res.status(401).json({ error: '未授权', code: 'unauthorized', message: '请重新登录' });
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (body.action !== 'delete') return res.status(400).json({ error: '未知操作' });
+
+    const bucketId = cleanEnv(body.bucketId) || '56fa12372214408991760c18';
+    const name = String(body.name || '');
+    if (!/^backgrounds\/(space|card)-[A-Za-z0-9_-]+\.jpg$/.test(name)) {
+      return res.status(400).json({ error: '文件名不合法' });
+    }
+
+    try {
+      const { apiUrl, authToken } = await authorize();
+      await deleteByName(apiUrl, authToken, bucketId, name);
+      const base = name.split('/').pop();
+      await deleteByName(apiUrl, authToken, bucketId, `backgrounds/preview-${base}`).catch(() => {});
+      return res.status(200).json({ success: true });
+    } catch (error) {
+      console.error('[Backgrounds Delete Error]', error);
+      return res.status(500).json({ error: '删除背景失败', message: error.message });
+    }
+  }
+
   if (req.method !== 'GET') return res.status(405).json({ error: '只支持 GET 请求' });
 
   const type = String((req.query && req.query.type) || 'space');

@@ -609,6 +609,23 @@
   }
   .bg-option.upload:hover { border-color: var(--accent); color: var(--accent); }
 
+  .bg-del {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.55);
+    color: #fff;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .bg-del:hover { background: rgba(217, 83, 79, 0.9); }
+
   .editor-wrap {
     position: relative;
     border: 1px solid var(--line);
@@ -812,6 +829,8 @@
   }
   .privacy-btn:hover { background: rgba(120, 120, 120, 0.3); }
   .privacy-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .privacy-btn.danger { color: #d9534f; background: rgba(217, 83, 79, 0.12); }
+  .privacy-btn.danger:hover { background: rgba(217, 83, 79, 0.22); }
   .detail-text {
     position: relative;
     z-index: 1;
@@ -1756,6 +1775,7 @@
           <div class="detail-head-actions">
             <button class="translate-btn" id="detailTranslateBtn" hidden></button>
             <button class="privacy-btn" id="privacyBtn" hidden></button>
+            <button class="privacy-btn danger" id="deletePostBtn" hidden>删除</button>
           </div>
         </div>
       </div>
@@ -1773,7 +1793,7 @@
     downloadUrl: 'https://f005.backblazeb2.com'
   };
 
-  const ADMIN_HASH = '8d84b4842f6536d00ecf8ab68c1756696090d4487ddef4b12ba918b2ea917f90';
+
 
   const PAGE_SIZE = 12;
   const MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024;
@@ -2137,13 +2157,8 @@
   function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
   // ================= 登录 =================
-  async function sha256(message) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(message));
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-  }
-
   function isAuthed() {
-    return localStorage.getItem('gallery_auth') === 'true' && Boolean(sessionStorage.getItem('gallery_pw'));
+    return Boolean(localStorage.getItem('gallery_token'));
   }
 
   function refreshAuthUi() {
@@ -2166,7 +2181,7 @@
     if (!state.authed || storageLoaded) return;
     const ring = $('storageRing');
     try {
-      const res = await fetch('/api/storage', { cache: 'no-store', headers: authHeaders(false) });
+      const res = await fetch('/api/admin?type=storage', { cache: 'no-store', headers: authHeaders(false) });
       if (!res.ok) {
         ring.hidden = true;
         return;
@@ -2228,25 +2243,37 @@
 
   async function login() {
     const password = $('password').value;
+    const btn = $('loginBtn');
+    btn.disabled = true;
     try {
-      const hashed = await sha256(password);
-      if (hashed !== ADMIN_HASH) {
-        alert(t('authWrong'));
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', password })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        alert(res.status === 429 ? '尝试次数过多，请稍后再试' : t('authWrong'));
         return;
       }
-      localStorage.setItem('gallery_auth', 'true');
-      localStorage.setItem('gallery_session', password);
-      sessionStorage.setItem('gallery_pw', password);
+
+      localStorage.setItem('gallery_token', data.token);
+      localStorage.removeItem('gallery_auth');
+      localStorage.removeItem('gallery_session');
+      sessionStorage.removeItem('gallery_pw');
       $('password').value = '';
       refreshAuthUi();
       showAuthPanel(false);
       await loadPosts();
     } catch (e) {
-      alert('验证失败：' + e.message);
+      alert('登录失败：' + e.message);
+    } finally {
+      btn.disabled = false;
     }
   }
 
   function logout() {
+    localStorage.removeItem('gallery_token');
     localStorage.removeItem('gallery_auth');
     localStorage.removeItem('gallery_session');
     sessionStorage.removeItem('gallery_pw');
@@ -2256,24 +2283,39 @@
     loadPosts();
   }
 
-  function restoreSession() {
-    if (localStorage.getItem('gallery_auth') !== 'true') return;
-    if (sessionStorage.getItem('gallery_pw')) return;
-    const saved = localStorage.getItem('gallery_session');
-    if (saved) sessionStorage.setItem('gallery_pw', saved);
+  async function restoreSession() {
+    if (localStorage.getItem('gallery_token')) return;
+    const saved = localStorage.getItem('gallery_session') || sessionStorage.getItem('gallery_pw');
+    if (!saved) return;
+
+    try {
+      const res = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', password: saved })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        localStorage.setItem('gallery_token', data.token);
+      }
+    } catch (error) {
+      console.warn('登录状态迁移失败', error);
+    }
+
+    localStorage.removeItem('gallery_auth');
+    localStorage.removeItem('gallery_session');
+    sessionStorage.removeItem('gallery_pw');
   }
 
   function authHeaders(json) {
-    const headers = {
-      'x-gallery-auth': ADMIN_HASH,
-      'x-gallery-password': sessionStorage.getItem('gallery_pw') || ''
-    };
+    const headers = { 'x-gallery-token': localStorage.getItem('gallery_token') || '' };
     if (json) headers['Content-Type'] = 'application/json';
     return headers;
   }
 
   function handleAuthFailure(res) {
     if (res.status !== 401) return false;
+    localStorage.removeItem('gallery_token');
     localStorage.removeItem('gallery_auth');
     localStorage.removeItem('gallery_session');
     sessionStorage.removeItem('gallery_pw');
@@ -2555,6 +2597,7 @@
     } else {
       privacyBtn.hidden = true;
     }
+    $('deletePostBtn').hidden = !state.authed;
 
     const hasText = contentText(post).length > 0;
     $('detailTranslateBtn').hidden = !hasText;
@@ -2619,6 +2662,30 @@
       await loadPosts();
     } catch (error) {
       alert('操作失败：' + error.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function deleteCurrentPost() {
+    const post = state.detailPost;
+    if (!post) return;
+    if (!confirm('确定删除这条内容吗？媒体和评论会一起删除，无法恢复。')) return;
+
+    const btn = $('deletePostBtn');
+    btn.disabled = true;
+    try {
+      await apiJson('/api/b2-meta-update', {
+        action: 'delete',
+        bucketId: B2_CONFIG.bucketId,
+        metaFileName: post._fileName
+      });
+      closeDetail();
+      await loadPosts();
+      await loadCounts();
+      setStatus('内容已删除');
+    } catch (error) {
+      alert('删除失败：' + error.message);
     } finally {
       btn.disabled = false;
     }
@@ -3580,6 +3647,32 @@
       if (preset.image) btn.style.backgroundImage = `url('${preset.image}')`;
       btn.innerHTML = `<span>${t(preset.key)}</span>`;
       btn.addEventListener('click', () => setTargetValue(preset.value));
+
+      if (preset.value && state.spaceLibrary.includes(preset.value)) {
+        const del = document.createElement('span');
+        del.className = 'bg-del';
+        del.textContent = '×';
+        del.title = '删除';
+        del.addEventListener('click', async (event) => {
+          event.stopPropagation();
+          if (siteBg.header === preset.value || siteBg.body === preset.value) {
+            alert('这张背景正在使用中，请先更换再删除');
+            return;
+          }
+          if (!confirm('删除这张背景图？')) return;
+          const name = 'backgrounds/' + preset.value.split('/backgrounds/')[1];
+          try {
+            await apiJson('/api/backgrounds', { action: 'delete', name, bucketId: B2_CONFIG.bucketId });
+            state.spaceLibrary = state.spaceLibrary.filter((url) => url !== preset.value);
+            saveLibraryCache('space', state.spaceLibrary);
+            renderBgOptions();
+          } catch (error) {
+            alert('删除失败：' + error.message);
+          }
+        });
+        btn.appendChild(del);
+      }
+
       wrap.appendChild(btn);
     }
 
@@ -3701,20 +3794,26 @@
         <div class="comment-line"><span class="comment-name">${escapeHtml(item.name)}</span><span class="comment-text">${escapeHtml(item.text)}</span>${item.private ? `<span class="private-tag">${t('privateTag')}</span>` : ''}</div>
         <div class="comment-meta">
           <span>${formatTime(item.time)}</span>
-          ${canDelete ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+          ${canDelete ? `<button class="comment-delete" type="button" data-id="${escapeHtml(item.id)}">${t('delete')}</button>` : ''}
         </div>
       </div>
     </div>`;
   }
 
-  function bindDeleteButtons(root) {
+  function bindDeleteButtons(root, type, postId) {
     root.querySelectorAll('.comment-delete').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        const file = btn.dataset.file;
-        if (!file || !confirm(t('delete') + '?')) return;
+        const id = btn.dataset.id;
+        if (!id || !confirm(t('delete') + '?')) return;
         try {
-          await apiJson('/api/comments', { action: 'delete', file, bucketId: B2_CONFIG.bucketId });
+          await apiJson('/api/comments', {
+            action: 'delete',
+            type,
+            postId: postId || '',
+            id,
+            bucketId: B2_CONFIG.bucketId
+          });
           await loadGuestbook();
           if (state.commentPost) await loadComments(state.commentPost);
           await loadCounts();
@@ -3762,10 +3861,11 @@
       if (!res.ok) throw new Error((data && data.message) || res.status);
 
       const items = (data && data.items) || [];
+      const postId = postIdOf(post);
       list.innerHTML = items.length
         ? items.map((item) => commentHtml(item, state.authed)).join('')
         : `<div class="comment-empty">${t('commentEmpty')}</div>`;
-      bindDeleteButtons(list);
+      bindDeleteButtons(list, 'card', postId);
     } catch (error) {
       console.warn(error);
       list.innerHTML = `<div class="comment-empty">${t('commentFailed')}</div>`;
@@ -3848,12 +3948,12 @@
               <div class="comment-line"><span class="gb-name">${escapeHtml(item.name)}</span><span class="gb-text">${escapeHtml(item.text)}</span>${item.private ? `<span class="private-tag">${t('privateTag')}</span>` : ''}</div>
               <div class="gb-meta">
                 <span>${formatTime(item.time)}</span>
-                ${state.authed ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+                ${state.authed ? `<button class="comment-delete" type="button" data-id="${escapeHtml(item.id)}">${t('delete')}</button>` : ''}
               </div>
             </div>
           </div>`).join('')
         : `<div class="comment-empty">${t('gbEmpty')}</div>`;
-      bindDeleteButtons(list);
+      bindDeleteButtons(list, 'guestbook', '');
     } catch (error) {
       console.warn(error);
       list.innerHTML = `<div class="comment-empty">${t('gbFailed')}</div>`;
@@ -4113,6 +4213,11 @@
       e.stopPropagation();
       togglePrivacy();
     });
+
+    $('deletePostBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteCurrentPost();
+    });
     $('detailTranslateBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       toggleDetailTranslation();
@@ -4154,10 +4259,10 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
     initToolbar();
     bindEvents();
-    restoreSession();
+    await restoreSession();
     refreshAuthUi();
     applyLanguage();
     loadSiteBackground();

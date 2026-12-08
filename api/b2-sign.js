@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/b2-sign.js
 // 只负责给管理员发一个 B2 上传地址 + 短时上传令牌，文件本身由浏览器直接传给 B2，
 // 这样就不受 Vercel 函数 4.5MB 请求体限制。
@@ -22,6 +23,8 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;

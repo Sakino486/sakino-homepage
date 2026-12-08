@@ -1,14 +1,15 @@
 // api/comments.js
-// 留言板 + 每张卡片的评论，数据直接存 B2：
-//   guestbook/<ts>-<rand>.json
-//   comments/<postId>/<ts>-<rand>.json
+// 留言 / 卡片评论：按“每个内容一个 JSON 线程文件”存储，列表一次读取，避免逐条下载。
+// 私密条目只对管理员可见。
+import { verifyToken } from './_auth.js';
 
 const B2_AUTH_URL = 'https://api.backblazeb2.com/b2api/v2/b2_authorize_account';
-const ADMIN_HASH = '8d84b4842f6536d00ecf8ab68c1756696090d4487ddef4b12ba918b2ea917f90';
+const GUESTBOOK_FILE = 'guestbook/thread.json';
 const MAX_NAME = 30;
 const MAX_TEXT = 1000;
-const MAX_ITEMS = 300;
-
+const MAX_ITEMS = 200;
+const RATE_WINDOW = 10 * 60 * 1000;
+const RATE_MAX = 8;
 const rateBuckets = new Map();
 
 function cleanEnv(value) {
@@ -23,10 +24,7 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
-  const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
-  const headers = req.headers || {};
-  if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;
-  return headers['x-gallery-auth'] === ADMIN_HASH;
+  return verifyToken(req.headers && req.headers['x-gallery-token']);
 }
 
 async function authorize() {
@@ -44,7 +42,6 @@ async function authorize() {
   let data;
   try { data = JSON.parse(text); } catch (e) { throw fail('bad_auth_response', 'B2 授权返回非 JSON', 500); }
   if (!res.ok) throw fail(data.code || 'auth_failed', `B2 授权失败：${data.code || res.status}`, 500);
-
   return { apiUrl: data.apiUrl, authToken: data.authorizationToken };
 }
 
@@ -61,11 +58,8 @@ async function call(apiUrl, token, path, body) {
   return data;
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function uploadJson(apiUrl, authToken, bucketId, fileName, object) {
   let lastError = null;
-
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const urlData = await call(apiUrl, authToken, 'b2_get_upload_url', { bucketId });
@@ -86,7 +80,7 @@ async function uploadJson(apiUrl, authToken, bucketId, fileName, object) {
         const err = fail(data.code || 'upload_failed', `写入评论失败：${data.code || res.status}`, 502);
         if (res.status >= 500 || data.code === 'service_unavailable') {
           lastError = err;
-          await sleep(attempt * 1000);
+          await new Promise((r) => setTimeout(r, attempt * 1000));
           continue;
         }
         throw err;
@@ -95,25 +89,44 @@ async function uploadJson(apiUrl, authToken, bucketId, fileName, object) {
     } catch (error) {
       lastError = error;
       if (attempt >= 3) break;
-      await sleep(attempt * 1000);
+      await new Promise((r) => setTimeout(r, attempt * 1000));
     }
   }
-
   throw lastError || fail('upload_failed', '写入评论失败', 502);
 }
 
-function prefixFor(type, postId) {
-  if (type === 'guestbook') return 'guestbook/';
-  return `comments/${postId}/`;
+function downloadUrl(bucketName, fileName) {
+  return `https://f005.backblazeb2.com/file/${encodeURIComponent(bucketName)}/${String(fileName).split('/').map(encodeURIComponent).join('/')}`;
+}
+
+async function readThread(bucketName, fileName) {
+  const res = await fetch(downloadUrl(bucketName, fileName), { cache: 'no-store' });
+  if (res.status === 404) return [];
+  if (!res.ok) throw fail('read_failed', '读取评论失败', 502);
+  const data = await res.json().catch(() => null);
+  return Array.isArray(data && data.items) ? data.items : [];
+}
+
+function threadFile(type, postId) {
+  return type === 'guestbook' ? GUESTBOOK_FILE : `comments/${postId}.json`;
+}
+
+function publicItem(item) {
+  return {
+    id: String(item.id || ''),
+    name: String(item.name || '').slice(0, MAX_NAME),
+    text: String(item.text || '').slice(0, MAX_TEXT),
+    time: item.time || '',
+    private: Boolean(item.private)
+  };
 }
 
 function checkRate(ip) {
   const now = Date.now();
-  const windowMs = 10 * 60 * 1000;
-  const bucket = (rateBuckets.get(ip) || []).filter((t) => now - t < windowMs);
-  if (bucket.length >= 8) return false;
-  bucket.push(now);
-  rateBuckets.set(ip, bucket);
+  const list = (rateBuckets.get(ip) || []).filter((t) => now - t < RATE_WINDOW);
+  if (list.length >= RATE_MAX) return false;
+  list.push(now);
+  rateBuckets.set(ip, list);
   return true;
 }
 
@@ -142,82 +155,46 @@ export default async function handler(req, res) {
       const authorized = isAuthorized(req);
 
       if (type === 'counts') {
-        const [gb, cm] = await Promise.all([
-          call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix: 'guestbook/', maxFileCount: 1000 }),
-          call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix: 'comments/', maxFileCount: 1000 })
-        ]);
+        const guestbook = await readThread(bucketName, GUESTBOOK_FILE);
+        const listing = await call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix: 'comments/', maxFileCount: 1000 });
+        const files = (listing.files || [])
+          .map((file) => String(file.fileName))
+          .filter((name) => /^comments\/[^/]+\.json$/.test(name));
+
+        const threads = await mapLimit(files, 6, async (name) => {
+          const pid = name.slice('comments/'.length, -'.json'.length);
+          return [pid, await readThread(bucketName, name)];
+        });
 
         const counts = {};
-        const latestFile = new Map();
-        for (const file of cm.files || []) {
-          const parts = String(file.fileName).split('/');
-          if (parts.length < 3 || !parts[1]) continue;
-          if (!authorized && parts[2].startsWith('p-')) continue;
-          counts[parts[1]] = (counts[parts[1]] || 0) + 1;
-          const prev = latestFile.get(parts[1]);
-          if (!prev || file.uploadTimestamp > prev.uploadTimestamp) latestFile.set(parts[1], file);
-        }
-
-        const guestbookCount = (gb.files || []).filter((file) => {
-          const base = String(file.fileName).split('/').pop() || '';
-          return authorized || !base.startsWith('p-');
-        }).length;
-
         const latest = {};
-        const previews = await mapLimit([...latestFile.entries()], 6, async ([pid, file]) => {
-          const url = `https://f005.backblazeb2.com/file/${encodeURIComponent(bucketName)}/${file.fileName.split('/').map(encodeURIComponent).join('/')}`;
-          const r = await fetch(url, { cache: 'no-store' });
-          if (!r.ok) return null;
-          const data = await r.json();
-          return [pid, {
-            name: String(data.name || '').slice(0, MAX_NAME),
-            text: String(data.text || '').slice(0, 200),
-            time: data.time || new Date(file.uploadTimestamp).toISOString(),
-            private: String(file.fileName).split('/').pop().startsWith('p-')
-          }];
-        });
-        for (const entry of previews) {
-          if (entry) latest[entry[0]] = entry[1];
+        for (const entry of threads) {
+          if (!entry) continue;
+          const [pid, items] = entry;
+          const visible = items.filter((item) => authorized || !item.private);
+          if (!visible.length) continue;
+          counts[pid] = visible.length;
+          const first = visible.slice().sort((a, b) => new Date(b.time) - new Date(a.time))[0];
+          latest[pid] = publicItem(first);
         }
 
-        res.setHeader('Cache-Control', 'no-store');
-        return res.status(200).json({ guestbook: guestbookCount, counts, latest });
+        const visibleGuestbook = guestbook.filter((item) => authorized || !item.private);
+        return res.status(200).json({ guestbook: visibleGuestbook.length, counts, latest });
       }
 
-      let prefix;
-      if (type === 'guestbook') {
-        prefix = 'guestbook/';
-      } else {
-        if (!/^[A-Za-z0-9_-]{1,80}$/.test(postId)) {
-          return res.status(400).json({ error: 'postId 不合法' });
-        }
-        prefix = `comments/${postId}/`;
+      if (type !== 'guestbook' && !/^[A-Za-z0-9_-]{1,80}$/.test(postId)) {
+        return res.status(400).json({ error: 'postId 不合法' });
       }
 
-      const listing = await call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix, maxFileCount: MAX_ITEMS });
-      const files = (listing.files || []).filter((file) => {
-        const base = String(file.fileName).split('/').pop() || '';
-        return authorized || !base.startsWith('p-');
-      });
+      const items = await readThread(bucketName, threadFile(type, postId));
+      const visible = items
+        .filter((item) => authorized || !item.private)
+        .map(publicItem)
+        .sort((a, b) => new Date(b.time) - new Date(a.time))
+        .slice(0, MAX_ITEMS);
 
-      const downloadUrl = 'https://f005.backblazeb2.com';
-      const items = await mapLimit(files, 8, async (file) => {
-        const url = `${downloadUrl}/file/${encodeURIComponent(bucketName)}/${file.fileName.split('/').map(encodeURIComponent).join('/')}`;
-        const r = await fetch(url, { cache: 'no-store' });
-        if (!r.ok) return null;
-        const data = await r.json();
-        return {
-          file: file.fileName,
-          name: String(data.name || '').slice(0, MAX_NAME),
-          text: String(data.text || '').slice(0, MAX_TEXT),
-          time: data.time || new Date(file.uploadTimestamp).toISOString(),
-          private: String(file.fileName).split('/').pop().startsWith('p-')
-        };
-      });
-
-      const list = items.filter(Boolean).sort((a, b) => new Date(b.time) - new Date(a.time));
       res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).json({ items: list });
+      return res.status(200).json({ items: visible });
     }
 
     if (req.method === 'POST') {
@@ -227,19 +204,25 @@ export default async function handler(req, res) {
         if (!isAuthorized(req)) {
           return res.status(401).json({ error: '未授权', code: 'unauthorized', message: '请重新登录' });
         }
-        const file = String(body.file || '');
-        if (!/^(guestbook|comments)\/[^\r\n]+\.json$/.test(file) || file.includes('..')) {
-          return res.status(400).json({ error: 'file 不合法' });
+
+        const type = body.type === 'card' ? 'card' : 'guestbook';
+        const postId = String(body.postId || '');
+        const id = String(body.id || '');
+        if (!id) return res.status(400).json({ error: '缺少评论 id' });
+        if (type === 'card' && !/^[A-Za-z0-9_-]{1,80}$/.test(postId)) {
+          return res.status(400).json({ error: 'postId 不合法' });
         }
-        const found = await call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix: file, maxFileCount: 10 });
-        const target = (found.files || []).find((f) => f.fileName === file);
-        if (!target) return res.status(404).json({ error: '找不到这条评论' });
-        await call(apiUrl, authToken, 'b2_delete_file_version', { fileName: target.fileName, fileId: target.fileId });
+
+        const fileName = threadFile(type, postId);
+        const items = await readThread(bucketName, fileName);
+        const next = items.filter((item) => String(item.id) !== id);
+        if (next.length === items.length) return res.status(404).json({ error: '评论不存在' });
+        await uploadJson(apiUrl, authToken, bucketId, fileName, { items: next });
         return res.status(200).json({ success: true });
       }
 
       if (String(body.website || '').trim()) {
-        return res.status(200).json({ success: true }); // 机器人蜜罐
+        return res.status(200).json({ success: true });
       }
 
       const ip = String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || 'unknown');
@@ -259,16 +242,19 @@ export default async function handler(req, res) {
       }
 
       const stamp = Date.now();
-      const prefix = isPrivate ? 'p-' : '';
-      const baseName = `${prefix}${stamp}-${Math.random().toString(16).slice(2, 8)}.json`;
-      const fileName = type === 'guestbook'
-        ? `guestbook/${baseName}`
-        : `comments/${postId}/${baseName}`;
+      const item = {
+        id: `${stamp}-${Math.random().toString(16).slice(2, 8)}`,
+        name,
+        text,
+        time: new Date(stamp).toISOString(),
+        private: isPrivate
+      };
 
-      const item = { name, text, time: new Date(stamp).toISOString(), private: isPrivate };
-      await uploadJson(apiUrl, authToken, bucketId, fileName, item);
+      const fileName = threadFile(type, postId);
+      const items = await readThread(bucketName, fileName);
+      await uploadJson(apiUrl, authToken, bucketId, fileName, { items: [item, ...items].slice(0, MAX_ITEMS) });
 
-      return res.status(200).json({ success: true, item: { ...item, file: fileName } });
+      return res.status(200).json({ success: true, item: publicItem(item) });
     }
 
     return res.status(405).json({ error: '不支持的方法' });

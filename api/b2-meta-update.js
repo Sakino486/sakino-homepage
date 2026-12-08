@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/b2-meta-update.js
 // 用新的 JSON 覆盖一条已有的 metadata 文件（B2 上传同名文件 = 新版本，列表读最新）。
 // 仅管理员可用，主要用于给旧内容补缩略图。
@@ -19,6 +20,8 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;
@@ -73,6 +76,38 @@ async function uploadBuffer(apiUrl, authToken, bucketId, fileName, contentType, 
   return data;
 }
 
+async function b2call(apiUrl, token, path, body) {
+  const res = await fetch(`${apiUrl}/b2api/v2/${path}`, {
+    method: 'POST',
+    headers: { Authorization: token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch (e) { data = { raw: text }; }
+  if (!res.ok) throw fail(data.code || 'b2_error', `B2 ${path} 失败：${data.code || res.status}`, 502);
+  return data;
+}
+
+async function deleteByName(apiUrl, authToken, bucketId, fileName) {
+  const found = await b2call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix: fileName, maxFileCount: 5 });
+  const target = (found.files || []).find((file) => file.fileName === fileName);
+  if (!target) return false;
+  await b2call(apiUrl, authToken, 'b2_delete_file_version', { fileName: target.fileName, fileId: target.fileId });
+  return true;
+}
+
+function fileNameFromUrl(url, bucketName) {
+  const marker = `/file/${bucketName}/`;
+  const index = String(url).indexOf(marker);
+  if (index < 0) return '';
+  try {
+    return decodeURIComponent(String(url).slice(index + marker.length).split('?')[0]);
+  } catch (e) {
+    return '';
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: '只支持 POST 请求' });
 
@@ -90,6 +125,37 @@ export default async function handler(req, res) {
     if (!/^metadata(-private)?\/[^\r\n]+\.json$/.test(metaFileName)) {
       return res.status(400).json({ error: 'metaFileName 不合法' });
     }
+
+    if (body.action === 'delete') {
+      const bucketName = cleanEnv(process.env.B2_BUCKET_NAME) || 'sakino-personal';
+      const { apiUrl, authToken } = await authorize();
+      const metaUrl = `https://f005.backblazeb2.com/file/${encodeURIComponent(bucketName)}/${metaFileName.split('/').map(encodeURIComponent).join('/')}`;
+      const metaRes = await fetch(metaUrl, { cache: 'no-store' });
+      const meta = metaRes.ok ? await metaRes.json().catch(() => null) : null;
+
+      const targets = new Set();
+      for (const media of (meta && meta.media) || []) {
+        for (const url of [media.url, media.thumbUrl]) {
+          const name = url ? fileNameFromUrl(url, bucketName) : '';
+          if (name) targets.add(name);
+        }
+      }
+      const bgName = meta && meta.backgroundImage ? fileNameFromUrl(meta.backgroundImage, bucketName) : '';
+      if (bgName) targets.add(bgName);
+
+      let deleted = 0;
+      for (const name of targets) {
+        try { if (await deleteByName(apiUrl, authToken, bucketId, name)) deleted += 1; } catch (e) { console.warn('删除媒体失败', name, e.message); }
+      }
+
+      await deleteByName(apiUrl, authToken, bucketId, metaFileName);
+
+      const postId = metaFileName.split('/').pop().replace(/\.json$/, '');
+      try { await deleteByName(apiUrl, authToken, bucketId, `comments/${postId}.json`); } catch (e) { console.warn('删除评论失败', e.message); }
+
+      return res.status(200).json({ success: true, deleted });
+    }
+
     if (!post || typeof post !== 'object') return res.status(400).json({ error: '缺少 post 内容' });
 
     const cleanMedia = Array.isArray(post.media) ? post.media.slice(0, 12).map((item) => ({

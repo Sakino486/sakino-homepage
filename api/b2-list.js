@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/b2-list.js
 // 直接调用 Backblaze B2，不再通过 VERCEL_URL 反向请求自己的 /api/b2-auth。
 // 原因：Vercel 的部署域名（*.vercel.app 的 deployment URL）默认被 Deployment Protection
@@ -15,6 +16,8 @@ function cleanEnv(value) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;

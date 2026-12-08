@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/b2-multipart.js
 // 大文件分片上传的“服务端调度”：开始 / 取分片上传地址 / 完成 / 取消。
 // 分片数据由浏览器直接并发传给 B2，服务端只调控制接口。
@@ -17,6 +18,8 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;

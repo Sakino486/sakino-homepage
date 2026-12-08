@@ -1,3 +1,4 @@
+import { verifyToken } from './_auth.js';
 // api/b2-set-private.js
 // 在“公开 / 私密”之间移动一条内容：把 metadata 写到目标目录，再删掉旧文件。
 // 仅管理员可用。
@@ -17,6 +18,8 @@ function fail(code, message, status = 400) {
 }
 
 function isAuthorized(req) {
+  const token = req.headers && req.headers['x-gallery-token'];
+  if (token) return verifyToken(token);
   const expectedPassword = cleanEnv(process.env.GALLERY_PASSWORD);
   const headers = req.headers || {};
   if (expectedPassword) return headers['x-gallery-password'] === expectedPassword;
