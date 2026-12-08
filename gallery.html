@@ -3280,8 +3280,15 @@
     const loadedBytes = new Array(partCount).fill(0);
     let partUrl = null;
     let cursor = 0;
+    let lastRatio = 0;
 
     const totalLoaded = () => loadedBytes.reduce((a, b) => a + b, 0);
+
+    const report = () => {
+      const ratio = Math.min(1, totalLoaded() / Math.max(1, file.size));
+      lastRatio = Math.max(lastRatio, ratio);
+      onProgress(lastRatio);
+    };
 
     async function worker() {
       while (cursor < partCount) {
@@ -3301,18 +3308,18 @@
               'X-Bz-Content-Sha1': sha1,
               'Content-Type': 'application/octet-stream'
             }, buffer, (loaded) => {
-              loadedBytes[index] = loaded;
-              onProgress(totalLoaded() / file.size);
+              loadedBytes[index] = Math.max(loadedBytes[index] || 0, Math.min(loaded, blob.size));
+              report();
             });
-            loadedBytes[index] = buffer.byteLength;
+            loadedBytes[index] = blob.size;
             sha1s[index] = result.contentSha1 || sha1;
-            onProgress(totalLoaded() / file.size);
+            report();
             break;
           } catch (e) {
             attempt += 1;
-            if (attempt >= 4) throw new Error(`第 ${partNumber} 片上传失败：${e.message}`);
+            if (attempt >= 6) throw new Error(`第 ${partNumber} 片上传失败：${e.message}`);
             partUrl = null;
-            await sleep(800 * attempt);
+            await sleep(900 * attempt);
           }
         }
       }
@@ -3320,7 +3327,19 @@
 
     try {
       await Promise.all(new Array(Math.min(PARALLEL_PARTS, partCount)).fill(0).map(worker));
-      return await apiJson('/api/b2-multipart', { action: 'finish', fileId, partSha1Array: sha1s });
+      let finished = null;
+      let attempt = 0;
+      while (attempt < 3) {
+        try {
+          finished = await apiJson('/api/b2-multipart', { action: 'finish', fileId, partSha1Array: sha1s });
+          break;
+        } catch (e) {
+          attempt += 1;
+          if (attempt >= 3) throw e;
+          await sleep(1000 * attempt);
+        }
+      }
+      return finished;
     } catch (e) {
       apiJson('/api/b2-multipart', { action: 'cancel', fileId }).catch(() => {});
       throw e;
@@ -3344,16 +3363,23 @@
 
     const totalBytes = files.reduce((sum, f) => sum + f.size, 0) || 1;
     let finishedBytes = 0;
+    let lastPercent = 0;
+    let currentIndex = 0;
     const updateProgress = (fileName, loaded) => {
-      const percent = Math.min(100, Math.round(((finishedBytes + loaded) / totalBytes) * 100));
+      const raw = Math.min(100, Math.round(((finishedBytes + loaded) / totalBytes) * 100));
+      const percent = Math.max(lastPercent, raw);
+      lastPercent = percent;
       $('progressBar').style.width = percent + '%';
-      $('progressText').textContent = `正在上传 ${fileName} · ${percent}%`;
+      const prefix = files.length > 1 ? `${currentIndex}/${files.length} · ` : '';
+      $('progressText').textContent = `正在上传 ${prefix}${fileName} · ${percent}%`;
     };
 
     try {
       const media = [];
 
-      for (const file of files) {
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        currentIndex = i + 1;
         const stamp = Date.now();
         const rand = Math.random().toString(16).slice(2, 8);
         const base = `${stamp}-${rand}-${safeFileName(file.name)}`;
