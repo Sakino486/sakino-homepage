@@ -373,7 +373,7 @@
 
   .fab {
     position: fixed;
-    bottom: 22px;
+    bottom: 44px;
     right: 22px;
     width: 56px;
     height: 56px;
@@ -1401,6 +1401,37 @@
   .site-header .space-action svg { width: 18px; height: 18px; stroke: #fff; }
   .site-header .space-action:hover .icon-circle { background: rgba(255, 255, 255, 0.34); }
 
+  .storage-ring {
+    position: absolute;
+    right: 20px;
+    bottom: 14px;
+    width: 44px;
+    height: 44px;
+    z-index: 2;
+  }
+  .storage-ring[hidden] { display: none; }
+  .storage-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .storage-ring circle { fill: none; stroke-width: 3.2; }
+  .storage-ring .ring-bg { stroke: rgba(255, 255, 255, 0.25); }
+  .storage-ring .ring-fg {
+    stroke: #fff;
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.5s ease;
+  }
+  .storage-ring span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+  }
+  .storage-ring.warn .ring-fg { stroke: #ffd166; }
+  .storage-ring.danger .ring-fg { stroke: #ff9b9b; }
+
   /* ---------- photos ---------- */
   .photo-grid {
     display: grid;
@@ -1448,6 +1479,9 @@
     .load-more-wrap { margin-top: 16px; }
     .space-actions { gap: 18px; bottom: 12px; padding: 0 16px; }
     .site-header .space-action .icon-circle { width: 36px; height: 36px; }
+    .storage-ring { width: 38px; height: 38px; right: 16px; bottom: 12px; }
+    .storage-ring span { font-size: 9px; }
+    .fab { bottom: 38px; right: 18px; }
     .admin-entry { top: 12px; right: 12px; padding: 6px 11px; font-size: 12px; }
     .modal-body { padding: 16px; }
     .modal-head, .modal-foot { padding-left: 16px; padding-right: 16px; }
@@ -1488,6 +1522,14 @@
         <span id="visitsLabel">日志</span>
       </button>
     </nav>
+
+    <div class="storage-ring" id="storageRing" hidden title="剩余容量">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle class="ring-bg" cx="18" cy="18" r="15.9155"></circle>
+        <circle class="ring-fg" id="storageRingFg" cx="18" cy="18" r="15.9155" stroke-dasharray="0 100"></circle>
+      </svg>
+      <span id="storageRingText">--</span>
+    </div>
   </header>
 
   <main>
@@ -2113,7 +2155,41 @@
     $('adminLabel').textContent = state.authed ? t('adminLogged') : t('adminEntry');
     $('photosBtn').hidden = !state.authed;
     $('visitsBtn').hidden = !state.authed;
+    $('storageRing').hidden = !state.authed;
     updateGuestbookBadge();
+    if (state.authed) loadStorageRing();
+  }
+
+  let storageLoaded = false;
+
+  async function loadStorageRing() {
+    if (!state.authed || storageLoaded) return;
+    const ring = $('storageRing');
+    try {
+      const res = await fetch('/api/storage', { cache: 'no-store', headers: authHeaders(false) });
+      if (!res.ok) {
+        ring.hidden = true;
+        return;
+      }
+      const data = await res.json();
+      const usedPct = Math.max(0, Math.min(100, Number(data.percent) || 0));
+      const remainingPct = 100 - usedPct;
+      const remainingGb = (Number(data.remaining) || 0) / (1024 ** 3);
+      const quotaGb = (Number(data.quota) || 0) / (1024 ** 3);
+      const label = remainingGb >= 100
+        ? `${Math.round(remainingGb)}G`
+        : `${remainingGb.toFixed(remainingGb >= 10 ? 0 : 1)}G`;
+
+      $('storageRingText').textContent = label;
+      $('storageRingFg').setAttribute('stroke-dasharray', `${remainingPct} 100`);
+      ring.classList.toggle('warn', remainingPct < 20 && remainingPct >= 5);
+      ring.classList.toggle('danger', remainingPct < 5);
+      ring.title = `剩余 ${remainingGb.toFixed(2)} GB / 共 ${quotaGb.toFixed(0)} GB（已用 ${usedPct.toFixed(1)}%）`;
+      ring.hidden = false;
+      storageLoaded = true;
+    } catch (error) {
+      ring.hidden = true;
+    }
   }
 
   function updateGuestbookBadge() {
@@ -2174,6 +2250,7 @@
     localStorage.removeItem('gallery_auth');
     localStorage.removeItem('gallery_session');
     sessionStorage.removeItem('gallery_pw');
+    storageLoaded = false;
     refreshAuthUi();
     showAuthPanel(false);
     loadPosts();
@@ -2200,6 +2277,7 @@
     localStorage.removeItem('gallery_auth');
     localStorage.removeItem('gallery_session');
     sessionStorage.removeItem('gallery_pw');
+    storageLoaded = false;
     refreshAuthUi();
     return true;
   }
