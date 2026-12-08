@@ -353,11 +353,13 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: min(340px, calc(100vw - 40px));
+    width: min(380px, calc(100vw - 32px));
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
     background: #fff;
     border-radius: 18px;
     box-shadow: 0 24px 60px rgba(15,23,42,0.28);
-    padding: 26px;
+    padding: 24px;
     z-index: 120;
     text-align: center;
   }
@@ -372,7 +374,23 @@
     transition: border-color 0.2s;
   }
   .auth-panel input:focus { border-color: var(--accent); }
-  .auth-actions { margin-top: 16px; display: flex; gap: 10px; justify-content: center; }
+  .auth-actions { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .auth-actions .btn {
+    width: 100%;
+    padding: 11px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 46px;
+    text-align: center;
+  }
+
+  .auth-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.32);
+    z-index: 110;
+  }
+  .auth-backdrop[hidden] { display: none; }
 
   .btn {
     border: none;
@@ -1425,6 +1443,8 @@
 
   <button class="fab" id="postBtn" title="发布内容" hidden>＋</button>
 
+  <div class="auth-backdrop" id="authBackdrop" hidden></div>
+
   <div class="auth-panel" id="authPanel" hidden>
     <div id="authLoginView">
       <h3>管理员登录</h3>
@@ -2051,6 +2071,7 @@
 
   function showAuthPanel(show) {
     $('authPanel').hidden = !show;
+    $('authBackdrop').hidden = !show;
     if (show) {
       refreshAuthUi();
       if (!state.authed) setTimeout(() => $('password').focus(), 40);
@@ -3768,6 +3789,7 @@
     $('adminToggle').addEventListener('click', () => showAuthPanel($('authPanel').hidden));
     $('closeAuth').addEventListener('click', () => showAuthPanel(false));
     $('closeAuth2').addEventListener('click', () => showAuthPanel(false));
+    $('authBackdrop').addEventListener('click', () => showAuthPanel(false));
     $('loginBtn').addEventListener('click', login);
     $('logoutBtn').addEventListener('click', logout);
     $('backfillBtn').addEventListener('click', backfillThumbs);
@@ -3922,6 +3944,10 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      if (!$('authPanel').hidden && e.key === 'Escape') {
+        showAuthPanel(false);
+        return;
+      }
       if (!$('lightbox').hidden) {
         if (e.key === 'Escape') closeLightbox();
         if (e.key === 'ArrowLeft') stepLightbox(-1);
