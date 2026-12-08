@@ -67,6 +67,72 @@ async function authorizeB2() {
   };
 }
 
+const indexCache = { at: 0, public: [], private: [] };
+
+async function listPrefix(apiUrl, authToken, bucketId, prefix) {
+  const res = await fetch(`${apiUrl}/b2api/v2/b2_list_file_names`, {
+    method: 'POST',
+    headers: { Authorization: authToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bucketId, prefix, maxFileCount: 1000 })
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error('B2 列表返回非 JSON'); }
+  if (!res.ok) throw new Error(data.code || `B2 列表失败 ${res.status}`);
+  return data.files || [];
+}
+
+async function buildIndex(apiUrl, authToken, downloadUrl, bucketId, prefix, isPrivate) {
+  const bucketName = cleanEnv(process.env.B2_BUCKET_NAME) || 'sakino-personal';
+  const files = await listPrefix(apiUrl, authToken, bucketId, prefix);
+  const posts = [];
+
+  await Promise.all(files.map(async (file) => {
+    try {
+      const url = `${downloadUrl}/file/${encodeURIComponent(bucketName)}/${file.fileName.split('/').map(encodeURIComponent).join('/')}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json().catch(() => null);
+      if (!data) return;
+      data.private = Boolean(data.private) || isPrivate;
+      data._fileName = file.fileName;
+      data._ts = Number((file.fileName.split('/').pop() || '').split('-')[0]) || 0;
+      posts.push(data);
+    } catch (e) {
+      console.warn('索引条目读取失败', file.fileName, e.message);
+    }
+  }));
+
+  return posts;
+}
+
+async function sendIndex(req, res, bucketId) {
+  const authorized = isAuthorized(req);
+  const refresh = authorized && String((req.query && req.query.refresh) || '') === '1';
+  const fresh = Date.now() - indexCache.at < 60 * 1000;
+
+  if (!refresh && fresh && indexCache.public.length + indexCache.private.length > 0) {
+    const posts = [...(authorized ? indexCache.private : []), ...indexCache.public]
+      .sort((a, b) => b._ts - a._ts);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ posts, cached: true });
+  }
+
+  const { apiUrl, authToken, downloadUrl } = await authorizeB2();
+  const publicPosts = await buildIndex(apiUrl, authToken, downloadUrl, bucketId, 'metadata/', false);
+  const privatePosts = authorized
+    ? await buildIndex(apiUrl, authToken, downloadUrl, bucketId, 'metadata-private/', true)
+    : [];
+
+  indexCache.at = Date.now();
+  indexCache.public = publicPosts;
+  indexCache.private = privatePosts;
+
+  const posts = [...(authorized ? privatePosts : []), ...publicPosts].sort((a, b) => b._ts - a._ts);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ posts, cached: false });
+}
+
 export default async function handler(req, res) {
   const bucketId = cleanEnv(req.query && req.query.bucketId);
   const prefix = (req.query && req.query.prefix) || '';
@@ -76,6 +142,15 @@ export default async function handler(req, res) {
       error: '缺少必要参数',
       message: '必须提供 bucketId 参数'
     });
+  }
+
+  if (String((req.query && req.query.index) || '') === '1') {
+    try {
+      return await sendIndex(req, res, bucketId);
+    } catch (error) {
+      console.error('[B2 Index Error]', error);
+      return res.status(500).json({ error: '读取内容索引失败', message: error.message });
+    }
   }
 
   // 私密内容的列表只允许管理员拉取

@@ -1807,6 +1807,7 @@
     files: [],
     rendered: 0,
     posts: [],
+    indexPosts: [],
     authed: false,
     publishFiles: [],
     publishBackground: '',
@@ -2363,10 +2364,35 @@
     $('loadMore').hidden = true;
     state.files = [];
     state.posts = [];
+    state.indexPosts = [];
     state.rendered = 0;
     setStatus(t('statusLoading'), true);
 
     const countsPromise = loadCounts();
+
+    try {
+      const indexRes = await fetch(
+        `/api/b2-list?index=1&bucketId=${encodeURIComponent(B2_CONFIG.bucketId)}${state.authed ? '&refresh=1' : ''}`,
+        { cache: 'no-store', headers: authHeaders(false) }
+      );
+      if (indexRes.ok) {
+        const indexData = await indexRes.json();
+        if (Array.isArray(indexData.posts)) {
+          if (gen !== loadGeneration) return;
+          await countsPromise;
+          state.indexPosts = indexData.posts;
+          if (!indexData.posts.length) {
+            $('emptyState').hidden = false;
+            setStatus(t('statusEmpty'));
+            return;
+          }
+          await renderIndexPage(gen);
+          return;
+        }
+      }
+    } catch (error) {
+      console.warn('内容索引不可用，回退到逐个读取', error);
+    }
 
     try {
       const prefixes = ['metadata/'];
@@ -2405,6 +2431,27 @@
       console.error(error);
       if (gen === loadGeneration) setStatus(t('statusLoadFailed', { msg: error.message }));
     }
+  }
+
+  async function renderIndexPage(gen = loadGeneration) {
+    if (gen !== loadGeneration) return;
+    const batch = state.indexPosts.slice(state.rendered, state.rendered + PAGE_SIZE);
+    if (!batch.length) return;
+
+    $('loadMore').disabled = true;
+    $('loadMore').textContent = t('loadingMore');
+
+    for (const post of batch) {
+      state.posts.push(post);
+      $('postGrid').appendChild(buildCard(post));
+    }
+    state.rendered += batch.length;
+
+    if (gen !== loadGeneration) return;
+    setStatus(t('statusLoaded', { n: state.rendered }));
+    $('loadMore').disabled = false;
+    $('loadMore').textContent = t('loadMore');
+    $('loadMore').hidden = state.rendered >= state.indexPosts.length;
   }
 
   async function renderNextPage(gen = loadGeneration) {
@@ -4196,7 +4243,10 @@
       }
     });
 
-    $('loadMore').addEventListener('click', () => renderNextPage());
+    $('loadMore').addEventListener('click', () => {
+      if (state.indexPosts && state.indexPosts.length) renderIndexPage(loadGeneration);
+      else renderNextPage();
+    });
 
     $('lbClose').addEventListener('click', closeLightbox);
     $('lbPrev').addEventListener('click', () => stepLightbox(-1));
