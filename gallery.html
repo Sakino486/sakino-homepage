@@ -95,9 +95,9 @@
   .status-toast[hidden] { display: none; }
   .post-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     grid-auto-rows: auto;
-    gap: 18px;
+    gap: 20px;
     align-items: start;
   }
   .post-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -128,7 +128,7 @@
     transition: transform 0.25s ease, box-shadow 0.25s ease;
     display: flex;
     flex-direction: column;
-    height: 400px;
+    height: 450px;
     position: relative;
   }
   .card-bg {
@@ -301,11 +301,11 @@
     flex: 0 0 auto;
   }
   .card.no-media .card-text {
-    -webkit-line-clamp: 10;
+    -webkit-line-clamp: 11;
     flex: 1;
     display: block;
-    font-size: 15px;
-    line-height: 1.7;
+    font-size: 16px;
+    line-height: 1.75;
     overflow: hidden;
   }
   .card-text p { margin: 0 0 8px; }
@@ -969,8 +969,6 @@
     transition: opacity 0.5s;
   }
   .header-bg.show { opacity: 1; }
-  .header-bg.bg-blur,
-  .body-bg.bg-blur { filter: blur(16px); }
   .site-header > h1,
   .site-header > p { position: relative; z-index: 1; }
 
@@ -2746,7 +2744,7 @@
     });
   }
 
-  async function compressForBackground(file, maxSide) {
+  async function compressForBackground(file, maxSide, quality = 0.82) {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
@@ -2755,7 +2753,7 @@
     const ctx = canvas.getContext('2d');
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     if (bitmap.close) bitmap.close();
-    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
   }
 
   async function uploadBackgroundImage(file, prefix) {
@@ -2769,15 +2767,15 @@
     await uploadSmall(upload, name);
 
     try {
-      const thumbBlob = await compressForBackground(blob, 48);
-      if (thumbBlob) {
+      const previewBlob = await compressForBackground(blob, 1280, 0.7);
+      if (previewBlob) {
         await uploadSmall(
-          new File([thumbBlob], 'thumb.jpg', { type: 'image/jpeg' }),
-          `backgrounds/thumb-${stem}.jpg`
+          new File([previewBlob], 'preview.jpg', { type: 'image/jpeg' }),
+          `backgrounds/preview-${stem}.jpg`
         );
       }
     } catch (error) {
-      console.warn('背景缩略图生成失败', error);
+      console.warn('背景预览图生成失败', error);
     }
 
     return `${B2_CONFIG.downloadUrl}/file/${B2_CONFIG.bucketName}/${name}`;
@@ -3308,15 +3306,15 @@
     return out;
   }
 
-  function thumbUrlFor(url) {
+  function previewUrlFor(url) {
     if (!url) return '';
-    if (url === '/assets/space-bg.jpg') return '/assets/space-bg-thumb.jpg';
+    if (url === '/assets/space-bg.jpg') return '/assets/space-bg-preview.jpg';
     const marker = '/backgrounds/';
     const index = url.indexOf(marker);
     if (index < 0) return '';
     const base = url.slice(index + marker.length);
-    if (base.startsWith('thumb-')) return '';
-    return url.slice(0, index + marker.length) + 'thumb-' + base;
+    if (base.startsWith('preview-')) return '';
+    return url.slice(0, index + marker.length) + 'preview-' + base;
   }
 
   function paintBackground(el, url, settings) {
@@ -3327,30 +3325,22 @@
   }
 
   function loadBackgroundLayer(el, fullUrl, settings) {
-    const thumb = thumbUrlFor(fullUrl);
-    if (!thumb) {
+    const preview = previewUrlFor(fullUrl);
+    if (!preview) {
       paintBackground(el, fullUrl, settings);
       return;
     }
 
-    const thumbImg = new Image();
-    thumbImg.onload = () => {
-      paintBackground(el, thumb, settings);
-      el.classList.add('bg-blur');
+    const previewImg = new Image();
+    previewImg.onload = () => {
+      paintBackground(el, preview, settings);
 
       const fullImg = new Image();
-      fullImg.onload = () => {
-        paintBackground(el, fullUrl, settings);
-        el.classList.remove('bg-blur');
-      };
-      fullImg.onerror = () => el.classList.remove('bg-blur');
+      fullImg.onload = () => paintBackground(el, fullUrl, settings);
       fullImg.src = fullUrl;
     };
-    thumbImg.onerror = () => {
-      paintBackground(el, fullUrl, settings);
-      el.classList.remove('bg-blur');
-    };
-    thumbImg.src = thumb;
+    previewImg.onerror = () => paintBackground(el, fullUrl, settings);
+    previewImg.src = preview;
   }
 
   function applySiteBackground(config) {
@@ -3367,7 +3357,7 @@
       headerBg.classList.add('show');
       header.classList.add('has-bg');
     } else {
-      headerBg.classList.remove('show', 'bg-blur');
+      headerBg.classList.remove('show');
       headerBg.style.backgroundImage = '';
       header.classList.remove('has-bg');
     }
@@ -3381,7 +3371,6 @@
       });
       document.body.classList.add('has-space-bg');
     } else {
-      bodyBg.classList.remove('bg-blur');
       bodyBg.style.backgroundImage = '';
       document.body.classList.remove('has-space-bg');
     }
