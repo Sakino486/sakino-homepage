@@ -3710,10 +3710,10 @@
       btn.addEventListener('click', () => setTargetValue(preset.value));
 
       if (preset.value && state.spaceLibrary.includes(preset.value)) {
-        const del = document.createElement('span');
+        const del = document.createElement('i');
         del.className = 'bg-del';
-        del.textContent = '×';
         del.title = '删除';
+        del.setAttribute('aria-label', '删除');
         del.addEventListener('click', async (event) => {
           event.stopPropagation();
           if (siteBg.header === preset.value || siteBg.body === preset.value) {
