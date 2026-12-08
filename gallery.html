@@ -201,6 +201,13 @@
     object-fit: cover;
     display: block;
   }
+  .media-cover-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
   .cell-ph {
     width: 100%;
     height: 100%;
@@ -2618,7 +2625,9 @@
         const thumb = mediaThumb(media);
         const isVideo = media.type === 'video';
         return `<div class="media-cell" data-index="${index}">
-          ${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : `<div class="cell-ph">${isVideo ? '🎬' : '🖼️'}</div>`}
+          ${thumb
+            ? `<img src="${thumb}" alt="" loading="lazy">`
+            : `<div class="cell-ph">${isVideo ? '🎬' : '🖼️'}</div>`}
           ${isVideo ? '<span class="cell-play">▶</span>' : ''}
           ${index === shown.length - 1 && mediaCount > 9 ? `<span class="cell-more">+${mediaCount - 9}</span>` : ''}
         </div>`;
@@ -2714,7 +2723,6 @@
       const video = document.createElement('video');
       video.controls = true;
       video.preload = 'metadata';
-      if (media.thumbUrl) video.poster = media.thumbUrl;
       video.src = media.url;
       return video;
     }
@@ -3444,37 +3452,67 @@
   function makeVideoPoster(file, maxSide) {
     return new Promise((resolve) => {
       const video = document.createElement('video');
-      video.preload = 'metadata';
+      video.preload = 'auto';
       video.muted = true;
       video.playsInline = true;
       const url = URL.createObjectURL(file);
-      video.src = url;
       let settled = false;
+      let started = false;
 
       const done = (blob) => {
         if (settled) return;
         settled = true;
         URL.revokeObjectURL(url);
+        video.removeAttribute('src');
+        video.load();
         resolve(blob);
       };
 
-      video.onloadedmetadata = () => {
-        try { video.currentTime = Math.min(1, (video.duration || 2) / 3); } catch (e) { done(null); }
-      };
-      video.onseeked = () => {
+      const capture = () => {
         try {
+          if (!video.videoWidth || !video.videoHeight) {
+            done(null);
+            return;
+          }
           const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
           canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
           canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob((blob) => done(blob), 'image/jpeg', 0.8);
+          canvas.toBlob((blob) => done(blob), 'image/jpeg', 0.82);
         } catch (e) {
           done(null);
         }
       };
+
+      const start = () => {
+        if (started) return;
+        started = true;
+
+        const target = Math.min(1, Math.max(0, (video.duration || 2) * 0.1));
+        const onSeeked = () => {
+          video.removeEventListener('seeked', onSeeked);
+          requestAnimationFrame(() => requestAnimationFrame(capture));
+        };
+        video.addEventListener('seeked', onSeeked);
+        try {
+          video.currentTime = target;
+        } catch (e) {
+          capture();
+        }
+      };
+
+      video.addEventListener('loadeddata', start, { once: true });
+      video.addEventListener('canplay', start, { once: true });
       video.onerror = () => done(null);
-      setTimeout(() => done(null), 8000);
+      video.src = url;
+      video.load();
+
+      video.play().then(() => {
+        try { video.pause(); } catch (e) { /* ignore */ }
+      }).catch(() => {});
+
+      setTimeout(() => done(null), 12000);
     });
   }
 
