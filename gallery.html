@@ -57,19 +57,35 @@
     letter-spacing: 0.5px;
     text-shadow: 0 2px 14px rgba(0,0,0,0.32);
   }
-  #status {
-    position: relative;
-    margin: 0;
-    font-size: 14px;
-    opacity: 0.92;
-    min-height: 20px;
-  }
 
   main {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 28px 20px 48px;
+    padding: 46px 20px 48px;
+    position: relative;
   }
+
+  .status-toast {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+    opacity: 0;
+    transition: opacity 0.25s;
+    z-index: 6;
+  }
+  .status-toast.show { opacity: 1; }
+  .status-toast[hidden] { display: none; }
   .post-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -383,7 +399,25 @@
     min-height: 46px;
     text-align: center;
   }
-  #authLoggedView .auth-actions .btn:last-child { grid-column: 1 / -1; }
+
+  .auth-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #9aa3ad;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-close:hover { background: #f1f3f5; color: var(--ink); }
 
   .auth-backdrop {
     position: fixed;
@@ -1384,7 +1418,7 @@
   @media (max-width: 560px) {
     .post-grid { grid-template-columns: 1fr; }
     .site-header { padding: 52px 16px 96px; }
-    main { padding: 22px 16px calc(26px + env(safe-area-inset-bottom)); }
+    main { padding: 42px 16px calc(26px + env(safe-area-inset-bottom)); }
     .load-more-wrap { margin-top: 16px; }
     .space-actions { gap: 18px; bottom: 12px; padding: 0 16px; }
     .site-header .space-action .icon-circle { width: 36px; height: 36px; }
@@ -1406,7 +1440,6 @@
       <span id="adminLabel">管理</span>
     </button>
     <h1>Sakino's Space</h1>
-    <p id="status">正在加载...</p>
 
     <nav class="space-actions" aria-label="space actions">
       <button class="space-action" id="guestbookBtn" type="button">
@@ -1432,6 +1465,7 @@
   </header>
 
   <main>
+    <p class="status-toast" id="status" hidden></p>
     <div class="post-grid" id="postGrid"></div>
     <div class="empty-state" id="emptyState" hidden>
       <strong>这里还空着</strong>
@@ -1447,6 +1481,7 @@
   <div class="auth-backdrop" id="authBackdrop" hidden></div>
 
   <div class="auth-panel" id="authPanel" hidden>
+    <button class="auth-close" id="authClose" aria-label="关闭">✕</button>
     <div id="authLoginView">
       <h3>管理员登录</h3>
       <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
@@ -1461,7 +1496,6 @@
       <div class="auth-actions">
         <button class="btn ghost" id="bgSettingsBtn">空间背景</button>
         <button class="btn ghost" id="logoutBtn">退出登录</button>
-        <button class="btn primary" id="closeAuth2">关闭</button>
       </div>
     </div>
   </div>
@@ -1964,7 +1998,6 @@
     loggedView.querySelector('p').textContent = t('authLoggedDesc');
     $('bgSettingsBtn').textContent = t('authBg');
     $('logoutBtn').textContent = t('authLogout');
-    $('closeAuth2').textContent = t('authClose');
 
     $('gbTitle').textContent = t('guestbookTitle');
     $('gbDesc').textContent = t('guestbookDesc');
@@ -2015,8 +2048,23 @@
 
   const $ = (id) => document.getElementById(id);
   const statusEl = $('status');
+  let statusTimer = null;
 
-  function setStatus(text) { statusEl.textContent = text; }
+  function setStatus(text, sticky = false) {
+    if (!statusEl) return;
+    statusEl.textContent = text;
+    statusEl.hidden = false;
+    requestAnimationFrame(() => statusEl.classList.add('show'));
+    clearTimeout(statusTimer);
+    if (sticky) return;
+
+    statusTimer = setTimeout(() => {
+      statusEl.classList.remove('show');
+      statusTimer = setTimeout(() => {
+        if (!statusEl.classList.contains('show')) statusEl.hidden = true;
+      }, 300);
+    }, 3200);
+  }
   function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
   // ================= 登录 =================
@@ -2158,7 +2206,7 @@
     state.files = [];
     state.posts = [];
     state.rendered = 0;
-    setStatus(t('statusLoading'));
+    setStatus(t('statusLoading'), true);
 
     const countsPromise = loadCounts();
 
@@ -3714,7 +3762,7 @@
   function bindEvents() {
     $('adminToggle').addEventListener('click', () => showAuthPanel($('authPanel').hidden));
     $('closeAuth').addEventListener('click', () => showAuthPanel(false));
-    $('closeAuth2').addEventListener('click', () => showAuthPanel(false));
+    $('authClose').addEventListener('click', () => showAuthPanel(false));
     $('authBackdrop').addEventListener('click', () => showAuthPanel(false));
     $('loginBtn').addEventListener('click', login);
     $('logoutBtn').addEventListener('click', logout);
