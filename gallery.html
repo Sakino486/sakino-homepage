@@ -929,49 +929,88 @@
     padding-top: 18px;
     border-top: 1px solid rgba(120, 120, 120, 0.22);
   }
-  .detail-comments h3 { margin: 0 0 12px; font-size: 16px; }
-  .comment-list { display: grid; gap: 10px; margin-bottom: 16px; }
+  .detail-comments h3 { margin: 0 0 10px; font-size: 16px; }
+  .comment-list { display: grid; gap: 0; margin-bottom: 14px; }
   .comment-item {
-    background: rgba(255, 255, 255, 0.55);
-    border-radius: 12px;
-    padding: 10px 14px;
-    font-size: 14px;
-  }
-  .comment-head {
     display: flex;
-    justify-content: space-between;
     gap: 10px;
-    font-size: 12px;
-    opacity: 0.65;
-    margin-bottom: 5px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(120, 120, 120, 0.14);
   }
-  .comment-text { white-space: pre-wrap; word-break: break-word; }
+  .comment-avatar {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    background: linear-gradient(135deg, #74ebd5, #9face6);
+    user-select: none;
+  }
+  .comment-body { flex: 1; min-width: 0; }
+  .comment-line { font-size: 14px; line-height: 1.65; word-break: break-word; }
+  .comment-name { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  .comment-text { white-space: pre-wrap; }
+  .comment-meta {
+    margin-top: 4px;
+    font-size: 11px;
+    opacity: 0.55;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
   .comment-delete {
     border: none;
     background: none;
     color: inherit;
-    opacity: 0.55;
-    font-size: 12px;
+    opacity: 0.7;
+    font-size: 11px;
     cursor: pointer;
     padding: 0;
   }
-  .comment-delete:hover { opacity: 0.9; }
-  .comment-form { display: grid; gap: 8px; }
+  .comment-delete:hover { opacity: 1; }
+  .comment-form { display: flex; gap: 10px; align-items: flex-end; }
+  .comment-compose {
+    flex: 1;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(120, 120, 120, 0.22);
+    border-radius: 14px;
+    padding: 8px 12px;
+    transition: border-color 0.2s;
+  }
+  .comment-compose:focus-within { border-color: var(--accent); }
   .comment-form input,
   .comment-form textarea {
     width: 100%;
-    border: 1px solid rgba(120, 120, 120, 0.28);
-    border-radius: 10px;
-    padding: 9px 12px;
+    border: none;
+    background: transparent;
+    padding: 2px 0;
     font: inherit;
-    font-size: 14px;
+    font-size: 13px;
     color: inherit;
-    background: rgba(255, 255, 255, 0.6);
     outline: none;
+    resize: none;
   }
-  .comment-form textarea { min-height: 64px; resize: vertical; }
-  .comment-actions { display: flex; justify-content: flex-end; }
-  .comment-empty { font-size: 13px; opacity: 0.6; margin-bottom: 12px; }
+  .comment-form input { margin-bottom: 2px; opacity: 0.75; }
+  .comment-form textarea { min-height: 38px; font-size: 14px; }
+  .comment-send {
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .comment-send:hover { background: var(--accent-dark); }
+  .comment-empty { font-size: 13px; opacity: 0.6; padding: 4px 0 12px; }
 
   /* ---------- guestbook ---------- */
   .guestbook {
@@ -981,49 +1020,71 @@
   }
   .guestbook h2 { margin: 0 0 6px; font-size: 20px; }
   .gb-desc { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
-  .gb-list { display: grid; gap: 10px; margin-bottom: 18px; }
+  .gb-list { display: grid; gap: 12px; margin-bottom: 18px; }
   .gb-item {
+    display: flex;
+    gap: 12px;
     background: #fff;
-    border-radius: 14px;
-    padding: 12px 16px;
+    border-radius: 16px;
+    padding: 14px 16px;
     box-shadow: var(--shadow);
     font-size: 14px;
   }
-  .gb-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 12px;
-    color: var(--muted);
-    margin-bottom: 6px;
-  }
+  .gb-item .comment-avatar { width: 40px; height: 40px; flex-basis: 40px; font-size: 16px; }
+  .gb-body { flex: 1; min-width: 0; }
+  .gb-name { color: var(--accent); font-weight: 600; margin-right: 6px; }
   .gb-text { white-space: pre-wrap; word-break: break-word; }
+  .gb-meta { margin-top: 6px; font-size: 11px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
   .gb-form {
     background: #fff;
-    border-radius: 16px;
-    padding: 16px;
+    border-radius: 20px;
+    padding: 12px 14px;
     box-shadow: var(--shadow);
-    display: grid;
+    display: flex;
     gap: 10px;
+    align-items: flex-end;
   }
+  .gb-compose { flex: 1; min-width: 0; }
   .gb-form input,
   .gb-form textarea {
     width: 100%;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    padding: 3px 0;
     font: inherit;
-    font-size: 14px;
+    font-size: 13px;
     outline: none;
-    transition: border-color 0.2s;
+    resize: none;
+    color: var(--ink);
   }
-  .gb-form input:focus,
-  .gb-form textarea:focus { border-color: var(--accent); }
-  .gb-form textarea { min-height: 74px; resize: vertical; }
-  .gb-actions { display: flex; justify-content: flex-end; gap: 10px; align-items: center; }
-  .gb-status { font-size: 12px; color: var(--muted); margin-right: auto; }
+  .gb-form input { border-bottom: 1px dashed var(--line); margin-bottom: 4px; }
+  .gb-form textarea { min-height: 40px; font-size: 14px; }
+  .gb-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .gb-status { font-size: 11px; color: var(--muted); }
 
   /* ---------- background settings ---------- */
+  .bg-targets { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
+  .bg-targets label { cursor: pointer; }
+  .bg-targets input { display: none; }
+  .bg-targets span {
+    display: inline-block;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #f1f3f5;
+    color: var(--muted);
+    font-size: 13px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .bg-targets input:checked + span { background: var(--accent); color: #fff; }
+
+  .site-header.has-bg {
+    background-size: cover;
+    background-position: center;
+  }
+  .site-header.has-bg::after {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.12), rgba(15, 23, 42, 0.28));
+  }
+
   .bg-options {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1095,8 +1156,10 @@
     <p class="gb-desc" id="gbDesc">路过的话，留句话吧。</p>
     <div class="gb-list" id="gbList"></div>
     <form class="gb-form" id="gbForm">
-      <input id="gbName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
-      <textarea id="gbText" maxlength="1000" placeholder="写点什么..." required></textarea>
+      <div class="gb-compose">
+        <input id="gbName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
+        <textarea id="gbText" maxlength="1000" placeholder="写点什么..." required></textarea>
+      </div>
       <input type="text" id="gbWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
       <div class="gb-actions">
         <span class="gb-status" id="gbStatus"></span>
@@ -1202,6 +1265,11 @@
         <button class="icon-btn" id="closeBgModal">✕</button>
       </div>
       <div class="modal-body">
+        <div class="bg-targets" id="bgTargets">
+          <label><input type="radio" name="bgTarget" value="both" checked><span id="bgTargetBoth">两部分一起</span></label>
+          <label><input type="radio" name="bgTarget" value="header"><span id="bgTargetHeader">仅顶部</span></label>
+          <label><input type="radio" name="bgTarget" value="body"><span id="bgTargetBody">仅内容区</span></label>
+        </div>
         <div class="bg-options" id="bgOptions"></div>
         <input type="file" id="spaceBgInput" accept="image/*" hidden>
         <p class="bg-hint" id="bgHint">背景对所有访客生效，图片会自动压缩后加载。</p>
@@ -1242,12 +1310,12 @@
         <h3 id="commentsTitle">评论</h3>
         <div class="comment-list" id="commentList"></div>
         <form class="comment-form" id="commentForm">
-          <input id="commentName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
-          <textarea id="commentText" maxlength="1000" placeholder="写条评论..." required></textarea>
-          <input type="text" id="commentWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
-          <div class="comment-actions">
-            <button class="btn primary" type="submit" id="commentSubmit">发送</button>
+          <div class="comment-compose">
+            <input id="commentName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
+            <textarea id="commentText" maxlength="1000" placeholder="写条评论..." required></textarea>
           </div>
+          <input type="text" id="commentWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+          <button class="comment-send" type="submit" id="commentSubmit">发送</button>
         </form>
       </div>
     </div>
@@ -1340,6 +1408,9 @@
       bgApply: '適用',
       bgCancel: 'キャンセル',
       bgHint: '背景はすべての訪問者に反映されます。',
+      bgBoth: '両方',
+      bgHeader: '上部のみ',
+      bgBody: 'コンテンツのみ',
       bgSaved: '保存しました',
       bgFailed: '保存できませんでした',
       upload: 'アップロード',
@@ -1400,6 +1471,9 @@
       bgApply: '应用',
       bgCancel: '取消',
       bgHint: '背景对所有访客生效，图片会自动压缩后加载。',
+      bgBoth: '两部分一起',
+      bgHeader: '仅顶部',
+      bgBody: '仅内容区',
       bgSaved: '已保存',
       bgFailed: '保存失败',
       upload: '上传',
@@ -1460,6 +1534,9 @@
       bgApply: 'Apply',
       bgCancel: 'Cancel',
       bgHint: 'Applies to all visitors. Images are compressed automatically.',
+      bgBoth: 'Both',
+      bgHeader: 'Header only',
+      bgBody: 'Content only',
       bgSaved: 'Saved',
       bgFailed: 'Failed to save',
       upload: 'Upload',
@@ -1520,6 +1597,9 @@
 
     $('bgModalTitle').textContent = t('bgModalTitle');
     $('bgHint').textContent = t('bgHint');
+    $('bgTargetBoth').textContent = t('bgBoth');
+    $('bgTargetHeader').textContent = t('bgHeader');
+    $('bgTargetBody').textContent = t('bgBody');
     $('cancelBg').textContent = t('bgCancel');
     $('saveBg').textContent = t('bgApply');
 
@@ -2678,22 +2758,33 @@
   }
 
   // ================= 空间背景 =================
-  let siteBackground = '';
+  let siteBg = { header: '', body: '' };
+  let bgDraft = { header: '', body: '' };
   let bgSelection = '';
   const BG_PRESETS = [
     { value: '', key: 'bgDefault', image: '' },
     { value: '/assets/space-bg.jpg', key: 'bgFlower', image: '/assets/space-bg.jpg' }
   ];
 
-  function applySiteBackground(value) {
-    siteBackground = value || '';
+  function applySiteBackground(config) {
+    siteBg = { header: (config && config.header) || '', body: (config && config.body) || '' };
+
     const body = document.body;
-    if (siteBackground) {
+    if (siteBg.body) {
       body.classList.add('has-space-bg');
-      body.style.backgroundImage = `url('${siteBackground}')`;
+      body.style.backgroundImage = `url('${siteBg.body}')`;
     } else {
       body.classList.remove('has-space-bg');
       body.style.backgroundImage = '';
+    }
+
+    const header = document.querySelector('.site-header');
+    if (siteBg.header) {
+      header.classList.add('has-bg');
+      header.style.backgroundImage = `linear-gradient(180deg, rgba(15,23,42,0.10), rgba(15,23,42,0.32)), url('${siteBg.header}')`;
+    } else {
+      header.classList.remove('has-bg');
+      header.style.backgroundImage = '';
     }
   }
 
@@ -2702,19 +2793,40 @@
       const res = await fetch('/api/site-config', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      applySiteBackground(data.background || '');
+      applySiteBackground({ header: data.header || '', body: data.body || '' });
     } catch (error) {
       console.warn('背景加载失败', error);
     }
   }
 
+  function bgTargetValue() {
+    const checked = document.querySelector('input[name="bgTarget"]:checked');
+    return checked ? checked.value : 'both';
+  }
+
+  function currentTargetValue() {
+    const target = bgTargetValue();
+    if (target === 'header') return bgDraft.header;
+    if (target === 'body') return bgDraft.body;
+    return bgDraft.header === bgDraft.body ? bgDraft.header : null;
+  }
+
+  function setTargetValue(value) {
+    const target = bgTargetValue();
+    if (target === 'header') bgDraft.header = value;
+    else if (target === 'body') bgDraft.body = value;
+    else { bgDraft.header = value; bgDraft.body = value; }
+    bgSelection = value;
+    renderBgOptions();
+  }
+
   function renderBgOptions() {
     const wrap = $('bgOptions');
     wrap.innerHTML = '';
-    if (!bgSelection) bgSelection = siteBackground;
+    const current = currentTargetValue();
 
     const options = [...BG_PRESETS];
-    for (const value of [siteBackground, bgSelection]) {
+    for (const value of [bgDraft.header, bgDraft.body]) {
       if (value && !options.some((item) => item.value === value)) {
         options.push({ value, key: 'customBg', image: value });
       }
@@ -2723,14 +2835,10 @@
     for (const preset of options) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'bg-option' + (preset.image ? '' : ' none') + (preset.value === bgSelection ? ' selected' : '');
+      btn.className = 'bg-option' + (preset.image ? '' : ' none') + (preset.value === current ? ' selected' : '');
       if (preset.image) btn.style.backgroundImage = `url('${preset.image}')`;
       btn.innerHTML = `<span>${t(preset.key)}</span>`;
-      btn.addEventListener('click', () => {
-        bgSelection = preset.value;
-        wrap.querySelectorAll('.bg-option').forEach((el) => el.classList.remove('selected'));
-        btn.classList.add('selected');
-      });
+      btn.addEventListener('click', () => setTargetValue(preset.value));
       wrap.appendChild(btn);
     }
 
@@ -2744,7 +2852,11 @@
 
   function openBgModal() {
     showAuthPanel(false);
-    bgSelection = siteBackground;
+    bgDraft = { header: siteBg.header, body: siteBg.body };
+    document.querySelectorAll('input[name="bgTarget"]').forEach((el) => {
+      el.checked = el.value === 'both';
+    });
+    bgSelection = currentTargetValue();
     renderBgOptions();
     $('bgModal').hidden = false;
   }
@@ -2757,8 +2869,12 @@
     const btn = $('saveBg');
     btn.disabled = true;
     try {
-      await apiJson('/api/site-config', { bucketId: B2_CONFIG.bucketId, background: bgSelection });
-      applySiteBackground(bgSelection);
+      await apiJson('/api/site-config', {
+        bucketId: B2_CONFIG.bucketId,
+        header: bgDraft.header,
+        body: bgDraft.body
+      });
+      applySiteBackground({ header: bgDraft.header, body: bgDraft.body });
       closeBgModal();
       setStatus(t('bgSaved'));
     } catch (error) {
@@ -2783,13 +2899,25 @@
     try { return new Date(iso).toLocaleString(dateLocale()); } catch (e) { return ''; }
   }
 
+  function avatarHtml(name) {
+    const label = String(name || '?').trim().slice(0, 1).toUpperCase() || '?';
+    const palette = ['#74ebd5', '#9face6', '#f6d365', '#fda085', '#a1c4fd', '#c2e9fb', '#d4a5ff', '#ffb3c1'];
+    let hash = 0;
+    for (const ch of String(name || '')) hash = (hash * 31 + ch.charCodeAt(0)) % 9973;
+    const color = palette[hash % palette.length];
+    return `<div class="comment-avatar" style="background:${color}">${escapeHtml(label)}</div>`;
+  }
+
   function commentHtml(item, canDelete) {
     return `<div class="comment-item">
-      <div class="comment-head">
-        <span>${escapeHtml(item.name)} · ${formatTime(item.time)}</span>
-        ${canDelete ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+      ${avatarHtml(item.name)}
+      <div class="comment-body">
+        <div class="comment-line"><span class="comment-name">${escapeHtml(item.name)}</span><span class="comment-text">${escapeHtml(item.text)}</span></div>
+        <div class="comment-meta">
+          <span>${formatTime(item.time)}</span>
+          ${canDelete ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+        </div>
       </div>
-      <div class="comment-text">${escapeHtml(item.text)}</div>
     </div>`;
   }
 
@@ -2877,11 +3005,14 @@
       const items = (data && data.items) || [];
       list.innerHTML = items.length
         ? items.map((item) => `<div class="gb-item">
-            <div class="gb-head">
-              <span>${escapeHtml(item.name)} · ${formatTime(item.time)}</span>
-              ${state.authed ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+            ${avatarHtml(item.name)}
+            <div class="gb-body">
+              <div class="comment-line"><span class="gb-name">${escapeHtml(item.name)}</span><span class="gb-text">${escapeHtml(item.text)}</span></div>
+              <div class="gb-meta">
+                <span>${formatTime(item.time)}</span>
+                ${state.authed ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+              </div>
             </div>
-            <div class="gb-text">${escapeHtml(item.text)}</div>
           </div>`).join('')
         : `<div class="comment-empty">${t('gbEmpty')}</div>`;
       bindDeleteButtons(list);
@@ -2942,6 +3073,14 @@
     $('bgModal').addEventListener('click', (e) => {
       if (e.target === $('bgModal')) closeBgModal();
     });
+
+    document.querySelectorAll('input[name="bgTarget"]').forEach((el) => {
+      el.addEventListener('change', () => {
+        if (!el.checked) return;
+        bgSelection = currentTargetValue();
+        renderBgOptions();
+      });
+    });
     $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 
     $('postBtn').addEventListener('click', openPublish);
@@ -2981,6 +3120,10 @@
       try {
         setStatus(t('uploading'));
         const url = await uploadBackgroundImage(file, 'space');
+        const target = bgTargetValue();
+        if (target === 'header') bgDraft.header = url;
+        else if (target === 'body') bgDraft.body = url;
+        else { bgDraft.header = url; bgDraft.body = url; }
         bgSelection = url;
         renderBgOptions();
         $('bgModal').hidden = false;

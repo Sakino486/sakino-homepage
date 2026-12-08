@@ -110,16 +110,18 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const { downloadUrl } = await authorize();
-      const url = `${downloadUrl}/file/${encodeURIComponent(bucketName)}/${CONFIG_FILE.split('/').map(encodeURIComponent).join('/')}`;
+      const url = `${downloadUrl}/file/${encodeURIComponent(bucketName)}/${CONFIG_FILE.split('/').map(encodeURIComponent).join('/')}?ts=${Date.now()}`;
       const upstream = await fetch(url, { cache: 'no-store' });
+      res.setHeader('Cache-Control', 'no-store');
       if (upstream.status === 404) {
-        res.setHeader('Cache-Control', 'no-store');
-        return res.status(200).json({ background: '' });
+        return res.status(200).json({ header: '', body: '' });
       }
       if (!upstream.ok) throw fail('config_unavailable', `读取配置失败：${upstream.status}`, 502);
       const data = await upstream.json();
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).json({ background: safeBackground(data.background) });
+      return res.status(200).json({
+        header: safeBackground(data.header),
+        body: safeBackground(data.body || data.background)
+      });
     }
 
     if (req.method === 'POST') {
@@ -127,14 +129,23 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: '未授权', code: 'unauthorized', message: '请重新登录' });
       }
       const body = req.body && typeof req.body === 'object' ? req.body : {};
-      const background = safeBackground(body.background);
-      if (body.background && !background) {
-        return res.status(400).json({ error: '背景参数不合法' });
+      const header = safeBackground(body.header);
+      const bodyBg = safeBackground(body.body);
+
+      if (body.header && !header) {
+        return res.status(400).json({ error: '顶部背景参数不合法' });
+      }
+      if (body.body && !bodyBg) {
+        return res.status(400).json({ error: '内容区背景参数不合法' });
       }
 
       const { apiUrl, authToken } = await authorize();
-      await uploadJson(apiUrl, authToken, bucketId, CONFIG_FILE, { background, updatedAt: new Date().toISOString() });
-      return res.status(200).json({ success: true, background });
+      await uploadJson(apiUrl, authToken, bucketId, CONFIG_FILE, {
+        header,
+        body: bodyBg,
+        updatedAt: new Date().toISOString()
+      });
+      return res.status(200).json({ success: true, header, body: bodyBg });
     }
 
     return res.status(405).json({ error: '不支持的方法' });
