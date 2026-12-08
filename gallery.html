@@ -821,6 +821,216 @@
   .lb-nav.next { right: 18px; }
   .lb-caption { color: #cfd8e3; font-size: 13px; margin-top: 16px; text-align: center; }
 
+  /* ---------- space background ---------- */
+  body.has-space-bg {
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+  }
+  body.has-space-bg::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(244, 246, 248, 0.82);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* ---------- translate ---------- */
+  .card-translate {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    z-index: 2;
+    border: none;
+    background: none;
+    color: inherit;
+    opacity: 0.45;
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .card-translate:hover { opacity: 0.85; }
+  .card-translation {
+    position: relative;
+    z-index: 1;
+    padding: 0 18px 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    opacity: 0.72;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .card-translation[hidden] { display: none; }
+
+  .detail-head-actions { display: flex; align-items: center; gap: 10px; }
+  .translate-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 5px 12px;
+    background: rgba(120, 120, 120, 0.18);
+    color: inherit;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s;
+    opacity: 0.9;
+  }
+  .translate-btn:hover { background: rgba(120, 120, 120, 0.3); }
+  .detail-translation {
+    position: relative;
+    z-index: 1;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.5);
+    font-size: 16px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .detail-translation[hidden] { display: none; }
+
+  /* ---------- comments ---------- */
+  .detail-comments {
+    position: relative;
+    z-index: 1;
+    margin-top: 34px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(120, 120, 120, 0.22);
+  }
+  .detail-comments h3 { margin: 0 0 12px; font-size: 16px; }
+  .comment-list { display: grid; gap: 10px; margin-bottom: 16px; }
+  .comment-item {
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  .comment-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    opacity: 0.65;
+    margin-bottom: 5px;
+  }
+  .comment-text { white-space: pre-wrap; word-break: break-word; }
+  .comment-delete {
+    border: none;
+    background: none;
+    color: inherit;
+    opacity: 0.55;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .comment-delete:hover { opacity: 0.9; }
+  .comment-form { display: grid; gap: 8px; }
+  .comment-form input,
+  .comment-form textarea {
+    width: 100%;
+    border: 1px solid rgba(120, 120, 120, 0.28);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 14px;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.6);
+    outline: none;
+  }
+  .comment-form textarea { min-height: 64px; resize: vertical; }
+  .comment-actions { display: flex; justify-content: flex-end; }
+  .comment-empty { font-size: 13px; opacity: 0.6; margin-bottom: 12px; }
+
+  /* ---------- guestbook ---------- */
+  .guestbook {
+    max-width: 1120px;
+    margin: 10px auto 70px;
+    padding: 0 20px;
+  }
+  .guestbook h2 { margin: 0 0 6px; font-size: 20px; }
+  .gb-desc { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+  .gb-list { display: grid; gap: 10px; margin-bottom: 18px; }
+  .gb-item {
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    font-size: 14px;
+  }
+  .gb-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .gb-text { white-space: pre-wrap; word-break: break-word; }
+  .gb-form {
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: grid;
+    gap: 10px;
+  }
+  .gb-form input,
+  .gb-form textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .gb-form input:focus,
+  .gb-form textarea:focus { border-color: var(--accent); }
+  .gb-form textarea { min-height: 74px; resize: vertical; }
+  .gb-actions { display: flex; justify-content: flex-end; gap: 10px; align-items: center; }
+  .gb-status { font-size: 12px; color: var(--muted); margin-right: auto; }
+
+  /* ---------- background settings ---------- */
+  .bg-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 6px 0 4px;
+  }
+  .bg-option {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    background: #eef1f4;
+    background-size: cover;
+    background-position: center;
+    cursor: pointer;
+    overflow: hidden;
+    padding: 0;
+  }
+  .bg-option.selected { border-color: var(--accent); }
+  .bg-option span {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    background: rgba(15, 23, 42, 0.55);
+    color: #fff;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .bg-option.none { display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); }
+  .bg-option.none span { position: static; background: none; color: inherit; padding: 0; }
+  .bg-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
   @media (max-width: 560px) {
     .post-grid { grid-template-columns: 1fr; }
     .site-header { padding: 52px 16px 34px; }
@@ -854,6 +1064,21 @@
     </div>
   </main>
 
+  <section class="guestbook" id="guestbook">
+    <h2 id="gbTitle">留言板</h2>
+    <p class="gb-desc" id="gbDesc">路过的话，留句话吧。</p>
+    <div class="gb-list" id="gbList"></div>
+    <form class="gb-form" id="gbForm">
+      <input id="gbName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
+      <textarea id="gbText" maxlength="1000" placeholder="写点什么..." required></textarea>
+      <input type="text" id="gbWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+      <div class="gb-actions">
+        <span class="gb-status" id="gbStatus"></span>
+        <button class="btn primary" type="submit" id="gbSubmit">发送</button>
+      </div>
+    </form>
+  </section>
+
   <button class="fab" id="postBtn" title="发布内容" hidden>＋</button>
 
   <div class="auth-panel" id="authPanel" hidden>
@@ -870,6 +1095,7 @@
       <p style="color:#6b7280;font-size:14px;margin:0 0 16px">你现在可以发布和查看私密内容</p>
       <div class="auth-actions">
         <button class="btn ghost" id="backfillBtn">补旧图缩略图</button>
+        <button class="btn ghost" id="bgSettingsBtn">空间背景</button>
         <button class="btn ghost" id="logoutBtn">退出登录</button>
         <button class="btn primary" id="closeAuth2">关闭</button>
       </div>
@@ -942,6 +1168,23 @@
     </div>
   </div>
 
+  <div class="modal" id="bgModal" hidden>
+    <div class="modal-card" style="width:min(560px,100%)">
+      <div class="modal-head">
+        <h2 id="bgModalTitle">空间背景</h2>
+        <button class="icon-btn" id="closeBgModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="bg-options" id="bgOptions"></div>
+        <p class="bg-hint" id="bgHint">背景对所有访客生效，图片会自动压缩后加载。</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="cancelBg">取消</button>
+        <button class="btn primary" id="saveBg">应用</button>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox" id="lightbox" hidden>
     <button class="lb-close" id="lbClose">✕</button>
     <button class="lb-nav prev" id="lbPrev" hidden>‹</button>
@@ -958,11 +1201,27 @@
         <span id="detailTime"></span>
         <div class="detail-head-right">
           <span class="detail-flags" id="detailFlags"></span>
-          <button class="privacy-btn" id="privacyBtn" hidden></button>
+          <div class="detail-head-actions">
+            <button class="translate-btn" id="detailTranslateBtn" hidden></button>
+            <button class="privacy-btn" id="privacyBtn" hidden></button>
+          </div>
         </div>
       </div>
       <div class="detail-text" id="detailText"></div>
+      <div class="detail-translation" id="detailTranslation" hidden></div>
       <div class="detail-media" id="detailMedia"></div>
+      <div class="detail-comments" id="detailComments" hidden>
+        <h3 id="commentsTitle">评论</h3>
+        <div class="comment-list" id="commentList"></div>
+        <form class="comment-form" id="commentForm">
+          <input id="commentName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
+          <textarea id="commentText" maxlength="1000" placeholder="写条评论..." required></textarea>
+          <input type="text" id="commentWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+          <div class="comment-actions">
+            <button class="btn primary" type="submit" id="commentSubmit">发送</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -998,6 +1257,248 @@
 
   let loadGeneration = 0;
 
+  // ================= 多语言（跟随主页的 lang） =================
+  const I18N = {
+    ja: {
+      locale: 'ja-JP',
+      statusLoading: '読み込み中...',
+      statusLoaded: '{n} 件を表示',
+      statusEmpty: 'まだ内容がありません',
+      statusLoadFailed: '読み込みに失敗しました：{msg}',
+      loadMore: 'もっと見る',
+      loadingMore: '読み込み中...',
+      emptyTitle: 'まだ何もありません',
+      emptyDesc: 'ログインして右下の ＋ から投稿できます',
+      adminEntry: '管理',
+      adminLogged: 'ログイン中',
+      authTitle: '管理者ログイン',
+      authPlaceholder: 'パスワードを入力',
+      authLogin: 'ログイン',
+      authCancel: 'キャンセル',
+      authLoggedTitle: 'ログイン済み',
+      authLoggedDesc: '投稿と非公開コンテンツを管理できます',
+      authBackfill: '旧画像のサムネイル生成',
+      authBg: 'スペース背景',
+      authLogout: 'ログアウト',
+      authClose: '閉じる',
+      authWrong: 'パスワードが違います',
+      privateLabel: '非公開',
+      setPrivate: '非公開にする',
+      setPublic: '公開にする',
+      confirmPrivate: '非公開にしますか？管理者だけが見られます。',
+      confirmPublic: '公開にしますか？すべての訪問者が見られます。',
+      translate: '翻訳',
+      translateLoading: '翻訳中...',
+      showOriginal: '原文',
+      translateFailed: '翻訳できませんでした',
+      count: '{n} 枚',
+      commentsTitle: 'コメント',
+      commentPlaceholder: 'コメントを書く...',
+      namePlaceholder: '名前（任意）',
+      send: '送信',
+      sending: '送信中...',
+      commentEmpty: 'まだコメントはありません',
+      commentFailed: 'コメントを送信できませんでした',
+      delete: '削除',
+      guestbookTitle: '伝言板',
+      guestbookDesc: '通りかかったら、一言残していってください。',
+      gbPlaceholder: 'メッセージを書く...',
+      gbEmpty: 'まだ伝言はありません',
+      gbSent: '送信しました',
+      gbFailed: '送信できませんでした',
+      bgModalTitle: 'スペース背景',
+      bgDefault: 'デフォルト',
+      bgFlower: '花畑',
+      bgApply: '適用',
+      bgCancel: 'キャンセル',
+      bgHint: '背景はすべての訪問者に反映されます。',
+      bgSaved: '保存しました',
+      bgFailed: '保存できませんでした'
+    },
+    zh: {
+      locale: 'zh-CN',
+      statusLoading: '正在加载...',
+      statusLoaded: '已加载 {n} 条内容',
+      statusEmpty: '还没有内容',
+      statusLoadFailed: '加载失败：{msg}',
+      loadMore: '加载更多',
+      loadingMore: '加载中...',
+      emptyTitle: '这里还空着',
+      emptyDesc: '登录后点右下角 ＋ 发布第一条吧',
+      adminEntry: '管理',
+      adminLogged: '已登录',
+      authTitle: '管理员登录',
+      authPlaceholder: '请输入密码',
+      authLogin: '登录',
+      authCancel: '取消',
+      authLoggedTitle: '已登录',
+      authLoggedDesc: '你现在可以发布和查看私密内容',
+      authBackfill: '补旧图缩略图',
+      authBg: '空间背景',
+      authLogout: '退出登录',
+      authClose: '关闭',
+      authWrong: '密码错误',
+      privateLabel: '私密',
+      setPrivate: '设为私密',
+      setPublic: '设为公开',
+      confirmPrivate: '设为私密？设置后只有登录后能看到这条内容。',
+      confirmPublic: '设为公开？设置后所有访客都能看到这条内容。',
+      translate: '翻译',
+      translateLoading: '翻译中...',
+      showOriginal: '原文',
+      translateFailed: '翻译失败，请稍后再试',
+      count: '{n} 张',
+      commentsTitle: '评论',
+      commentPlaceholder: '写条评论...',
+      namePlaceholder: '你的名字（可选）',
+      send: '发送',
+      sending: '发送中...',
+      commentEmpty: '还没有评论',
+      commentFailed: '评论发送失败',
+      delete: '删除',
+      guestbookTitle: '留言板',
+      guestbookDesc: '路过的话，留句话吧。',
+      gbPlaceholder: '写点什么...',
+      gbEmpty: '还没有留言',
+      gbSent: '已发送',
+      gbFailed: '发送失败',
+      bgModalTitle: '空间背景',
+      bgDefault: '默认',
+      bgFlower: '花田',
+      bgApply: '应用',
+      bgCancel: '取消',
+      bgHint: '背景对所有访客生效，图片会自动压缩后加载。',
+      bgSaved: '已保存',
+      bgFailed: '保存失败'
+    },
+    en: {
+      locale: 'en-US',
+      statusLoading: 'Loading...',
+      statusLoaded: '{n} posts loaded',
+      statusEmpty: 'No content yet',
+      statusLoadFailed: 'Failed to load: {msg}',
+      loadMore: 'Load more',
+      loadingMore: 'Loading...',
+      emptyTitle: 'Nothing here yet',
+      emptyDesc: 'Log in and tap ＋ to publish the first post',
+      adminEntry: 'Admin',
+      adminLogged: 'Signed in',
+      authTitle: 'Admin login',
+      authPlaceholder: 'Enter password',
+      authLogin: 'Log in',
+      authCancel: 'Cancel',
+      authLoggedTitle: 'Signed in',
+      authLoggedDesc: 'You can publish and see private posts',
+      authBackfill: 'Generate old thumbnails',
+      authBg: 'Space background',
+      authLogout: 'Sign out',
+      authClose: 'Close',
+      authWrong: 'Wrong password',
+      privateLabel: 'Private',
+      setPrivate: 'Make private',
+      setPublic: 'Make public',
+      confirmPrivate: 'Make this private? Only you can see it.',
+      confirmPublic: 'Make this public? Everyone can see it.',
+      translate: 'Translate',
+      translateLoading: 'Translating...',
+      showOriginal: 'Original',
+      translateFailed: 'Translation failed, try again later',
+      count: '{n} photos',
+      commentsTitle: 'Comments',
+      commentPlaceholder: 'Write a comment...',
+      namePlaceholder: 'Your name (optional)',
+      send: 'Send',
+      sending: 'Sending...',
+      commentEmpty: 'No comments yet',
+      commentFailed: 'Failed to send comment',
+      delete: 'Delete',
+      guestbookTitle: 'Guestbook',
+      guestbookDesc: 'Leave a few words if you pass by.',
+      gbPlaceholder: 'Write something...',
+      gbEmpty: 'No messages yet',
+      gbSent: 'Sent',
+      gbFailed: 'Failed to send',
+      bgModalTitle: 'Space background',
+      bgDefault: 'Default',
+      bgFlower: 'Flower field',
+      bgApply: 'Apply',
+      bgCancel: 'Cancel',
+      bgHint: 'Applies to all visitors. Images are compressed automatically.',
+      bgSaved: 'Saved',
+      bgFailed: 'Failed to save'
+    }
+  };
+
+  let UI_LANG = localStorage.getItem('lang') || 'ja';
+  if (!I18N[UI_LANG]) UI_LANG = 'zh';
+
+  function t(key, vars) {
+    const dict = I18N[UI_LANG] || I18N.zh;
+    let text = dict[key] != null ? dict[key] : (I18N.zh[key] != null ? I18N.zh[key] : key);
+    if (vars) {
+      text = text.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : ''));
+    }
+    return text;
+  }
+
+  function dateLocale() {
+    return (I18N[UI_LANG] && I18N[UI_LANG].locale) || 'zh-CN';
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = UI_LANG === 'zh' ? 'zh-CN' : UI_LANG;
+
+    $('adminLabel').textContent = state.authed ? t('adminLogged') : t('adminEntry');
+    $('loadMore').textContent = t('loadMore');
+
+    $('emptyState').innerHTML = `<strong>${t('emptyTitle')}</strong>${t('emptyDesc')}`;
+
+    const loginView = $('authLoginView');
+    loginView.querySelector('h3').textContent = t('authTitle');
+    $('password').placeholder = t('authPlaceholder');
+    $('loginBtn').textContent = t('authLogin');
+    $('closeAuth').textContent = t('authCancel');
+
+    const loggedView = $('authLoggedView');
+    loggedView.querySelector('h3').textContent = t('authLoggedTitle');
+    loggedView.querySelector('p').textContent = t('authLoggedDesc');
+    $('backfillBtn').textContent = t('authBackfill');
+    $('bgSettingsBtn').textContent = t('authBg');
+    $('logoutBtn').textContent = t('authLogout');
+    $('closeAuth2').textContent = t('authClose');
+
+    $('gbTitle').textContent = t('guestbookTitle');
+    $('gbDesc').textContent = t('guestbookDesc');
+    $('gbName').placeholder = t('namePlaceholder');
+    $('gbText').placeholder = t('gbPlaceholder');
+    $('gbSubmit').textContent = t('send');
+
+    $('commentsTitle').textContent = t('commentsTitle');
+    $('commentName').placeholder = t('namePlaceholder');
+    $('commentText').placeholder = t('commentPlaceholder');
+    $('commentSubmit').textContent = t('send');
+
+    $('bgModalTitle').textContent = t('bgModalTitle');
+    $('bgHint').textContent = t('bgHint');
+    $('cancelBg').textContent = t('bgCancel');
+    $('saveBg').textContent = t('bgApply');
+
+    if (!$('privacyBtn').hidden) {
+      const post = state.detailPost;
+      if (post) $('privacyBtn').textContent = post.private ? t('setPublic') : t('setPrivate');
+    }
+    if (!$('detailTranslateBtn').hidden) {
+      const shown = !$('detailTranslation').hidden;
+      $('detailTranslateBtn').textContent = shown ? t('showOriginal') : t('translate');
+    }
+
+    document.querySelectorAll('.card-translate').forEach((btn) => {
+      const target = document.getElementById(btn.dataset.target || '');
+      if (target && !target.hidden) btn.textContent = t('showOriginal');
+      else btn.textContent = t('translate');
+    });
+  }
+
   const $ = (id) => document.getElementById(id);
   const statusEl = $('status');
 
@@ -1020,7 +1521,7 @@
     $('authLoginView').hidden = state.authed;
     $('authLoggedView').hidden = !state.authed;
     $('adminToggle').classList.toggle('authed', state.authed);
-    $('adminLabel').textContent = state.authed ? '已登录' : '管理';
+    $('adminLabel').textContent = state.authed ? t('adminLogged') : t('adminEntry');
   }
 
   function showAuthPanel(show) {
@@ -1036,7 +1537,7 @@
     try {
       const hashed = await sha256(password);
       if (hashed !== ADMIN_HASH) {
-        alert('密码错误');
+        alert(t('authWrong'));
         return;
       }
       localStorage.setItem('gallery_auth', 'true');
@@ -1115,7 +1616,7 @@
     state.files = [];
     state.posts = [];
     state.rendered = 0;
-    setStatus('正在加载...');
+    setStatus(t('statusLoading'));
 
     try {
       const prefixes = ['metadata/'];
@@ -1143,14 +1644,14 @@
 
       if (all.length === 0) {
         $('emptyState').hidden = false;
-        setStatus(state.authed ? '还没有内容，点右下角 ＋ 发布第一条吧' : '还没有内容');
+        setStatus(t('statusEmpty'));
         return;
       }
 
       await renderNextPage(gen);
     } catch (error) {
       console.error(error);
-      if (gen === loadGeneration) setStatus('加载失败：' + error.message);
+      if (gen === loadGeneration) setStatus(t('statusLoadFailed', { msg: error.message }));
     }
   }
 
@@ -1159,7 +1660,7 @@
     if (batch.length === 0) return;
 
     $('loadMore').disabled = true;
-    $('loadMore').textContent = '加载中...';
+    $('loadMore').textContent = t('loadingMore');
 
     const posts = await mapLimit(batch, 6, (file) => fetchMeta(file, file.isPrivate));
     if (gen !== loadGeneration) return;
@@ -1171,9 +1672,9 @@
 
     state.rendered += batch.length;
     $('loadMore').disabled = false;
-    $('loadMore').textContent = '加载更多';
+    $('loadMore').textContent = t('loadMore');
     $('loadMore').hidden = state.rendered >= state.files.length;
-    setStatus(`已加载 ${state.posts.length} 条内容`);
+    setStatus(t('statusLoaded', { n: state.posts.length }));
   }
 
   function mediaThumb(media) {
@@ -1217,28 +1718,41 @@
     const lockSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 1 1 8 0v3"></path></svg>';
 
     const flags = [
-      post.private ? `<span class="flag-private" title="私密">${lockSvg}</span>` : '',
-      mediaCount ? `<span class="flag-count">${mediaCount} 张</span>` : ''
+      post.private ? `<span class="flag-private" title="${t('privateLabel')}">${lockSvg}</span>` : '',
+      mediaCount ? `<span class="flag-count">${t('count', { n: mediaCount })}</span>` : ''
     ].filter(Boolean).join('');
 
     const bgHtml = post.backgroundImage
       ? `<div class="card-bg" style="background-image:url('${post.backgroundImage}')"></div>`
       : '';
 
+    const hasText = contentText(post).length > 0;
+    const trId = 'tr-' + String(post._fileName || Date.now()).replace(/[^a-zA-Z0-9]/g, '-');
+
     card.innerHTML = `
       ${bgHtml}
       <div class="card-head">
-        <span class="card-time">${new Date(post._ts || post.time).toLocaleString()}</span>
+        <span class="card-time">${new Date(post._ts || post.time).toLocaleString(dateLocale())}</span>
       </div>
       <div class="card-text">${post.content || ''}</div>
+      ${hasText ? `<div class="card-translation" id="${trId}" hidden></div>` : ''}
       ${mediaHtml}
       ${flags ? `<div class="card-flags">${flags}</div>` : ''}
+      ${hasText ? `<button class="card-translate" type="button" data-target="${trId}">${t('translate')}</button>` : ''}
     `;
 
     card.addEventListener('click', (e) => {
-      if (e.target.closest('a')) return;
+      if (e.target.closest('a') || e.target.closest('.card-translate')) return;
       openDetail(post);
     });
+
+    const trBtn = card.querySelector('.card-translate');
+    if (trBtn) {
+      trBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleTranslation(post, document.getElementById(trId), trBtn);
+      });
+    }
 
     return card;
   }
@@ -1294,21 +1808,27 @@
       bg.style.backgroundImage = '';
     }
 
-    $('detailTime').textContent = new Date(post._ts || post.time).toLocaleString();
+    $('detailTime').textContent = new Date(post._ts || post.time).toLocaleString(dateLocale());
 
     const lockSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 1 1 8 0v3"></path></svg>';
     const flags = [];
-    if (post.private) flags.push(`<span class="flag-private">${lockSvg}私密</span>`);
-    if (post.media && post.media.length) flags.push(`<span>${post.media.length} 张</span>`);
+    if (post.private) flags.push(`<span class="flag-private">${lockSvg}${t('privateLabel')}</span>`);
+    if (post.media && post.media.length) flags.push(`<span>${t('count', { n: post.media.length })}</span>`);
     $('detailFlags').innerHTML = flags.join('');
 
     const privacyBtn = $('privacyBtn');
     if (state.authed) {
       privacyBtn.hidden = false;
-      privacyBtn.textContent = post.private ? '设为公开' : '设为私密';
+      privacyBtn.textContent = post.private ? t('setPublic') : t('setPrivate');
     } else {
       privacyBtn.hidden = true;
     }
+
+    const hasText = contentText(post).length > 0;
+    $('detailTranslateBtn').hidden = !hasText;
+    $('detailTranslateBtn').textContent = t('translate');
+    $('detailTranslation').hidden = true;
+    $('detailTranslation').textContent = '';
 
     $('detailText').innerHTML = post.content || '';
 
@@ -1318,16 +1838,44 @@
       mediaEl.appendChild(buildDetailMedia(post, media, index));
     });
 
+    $('detailComments').hidden = false;
+    loadComments(post);
+
     view.scrollTop = 0;
+  }
+
+  async function toggleDetailTranslation() {
+    const post = state.detailPost;
+    if (!post) return;
+    const box = $('detailTranslation');
+    const btn = $('detailTranslateBtn');
+
+    if (!box.hidden) {
+      box.hidden = true;
+      btn.textContent = t('translate');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = t('translateLoading');
+    try {
+      const text = contentText(post);
+      box.textContent = await translateToUi(text);
+      box.hidden = false;
+      btn.textContent = t('showOriginal');
+    } catch (error) {
+      alert(t('translateFailed'));
+      btn.textContent = t('translate');
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function togglePrivacy() {
     const post = state.detailPost;
     if (!post) return;
     const target = !post.private;
-    const ok = confirm(target
-      ? '设为私密？设置后只有登录后能看到这条内容。'
-      : '设为公开？设置后所有访客都能看到这条内容。');
+    const ok = confirm(target ? t('confirmPrivate') : t('confirmPublic'));
     if (!ok) return;
 
     const btn = $('privacyBtn');
@@ -1351,6 +1899,10 @@
     $('detailView').hidden = true;
     document.body.style.overflow = '';
     $('detailMedia').innerHTML = '';
+    $('detailTranslation').hidden = true;
+    $('detailTranslation').textContent = '';
+    $('detailComments').hidden = true;
+    $('commentList').innerHTML = '';
     state.detailPost = null;
   }
 
@@ -1970,6 +2522,307 @@
     }
   }
 
+  // ================= 翻译 =================
+  const translationCache = (() => {
+    try { return JSON.parse(localStorage.getItem('gallery_trans_cache') || '{}'); } catch (e) { return {}; }
+  })();
+
+  function saveTranslationCache() {
+    try { localStorage.setItem('gallery_trans_cache', JSON.stringify(translationCache)); } catch (e) { /* ignore */ }
+  }
+
+  function contentText(post) {
+    const div = document.createElement('div');
+    div.innerHTML = post.content || '';
+    return div.textContent.replace(/\u200b/g, ' ').trim();
+  }
+
+  function targetLang() {
+    return UI_LANG === 'ja' ? 'ja' : UI_LANG === 'en' ? 'en' : 'zh-CN';
+  }
+
+  async function translateToUi(text) {
+    if (!text) return '';
+    const key = `${targetLang()}|${text}`;
+    if (translationCache[key]) return translationCache[key];
+
+    const res = await fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, target: targetLang() })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.translated) {
+      throw new Error((data && (data.message || data.error)) || 'translate failed');
+    }
+
+    translationCache[key] = data.translated;
+    const keys = Object.keys(translationCache);
+    if (keys.length > 200) delete translationCache[keys[0]];
+    saveTranslationCache();
+    return data.translated;
+  }
+
+  async function toggleTranslation(post, box, btn) {
+    if (!box) return;
+    if (!box.hidden) {
+      box.hidden = true;
+      btn.textContent = t('translate');
+      return;
+    }
+    const text = contentText(post);
+    if (!text) return;
+
+    btn.disabled = true;
+    btn.textContent = t('translateLoading');
+    try {
+      box.textContent = await translateToUi(text);
+      box.hidden = false;
+      btn.textContent = t('showOriginal');
+    } catch (error) {
+      console.warn(error);
+      alert(t('translateFailed'));
+      btn.textContent = t('translate');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ================= 空间背景 =================
+  let siteBackground = '';
+  let bgSelection = '';
+  const BG_PRESETS = [
+    { value: '', key: 'bgDefault', image: '' },
+    { value: '/assets/space-bg.jpg', key: 'bgFlower', image: '/assets/space-bg.jpg' }
+  ];
+
+  function applySiteBackground(value) {
+    siteBackground = value || '';
+    const body = document.body;
+    if (siteBackground) {
+      body.classList.add('has-space-bg');
+      body.style.backgroundImage = `url('${siteBackground}')`;
+    } else {
+      body.classList.remove('has-space-bg');
+      body.style.backgroundImage = '';
+    }
+  }
+
+  async function loadSiteBackground() {
+    try {
+      const res = await fetch('/api/site-config', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      applySiteBackground(data.background || '');
+    } catch (error) {
+      console.warn('背景加载失败', error);
+    }
+  }
+
+  function renderBgOptions() {
+    const wrap = $('bgOptions');
+    wrap.innerHTML = '';
+    bgSelection = siteBackground;
+
+    for (const preset of BG_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bg-option' + (preset.image ? '' : ' none') + (preset.value === bgSelection ? ' selected' : '');
+      if (preset.image) btn.style.backgroundImage = `url('${preset.image}')`;
+      btn.innerHTML = `<span>${t(preset.key)}</span>`;
+      btn.addEventListener('click', () => {
+        bgSelection = preset.value;
+        wrap.querySelectorAll('.bg-option').forEach((el) => el.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+      wrap.appendChild(btn);
+    }
+  }
+
+  function openBgModal() {
+    showAuthPanel(false);
+    renderBgOptions();
+    $('bgModal').hidden = false;
+  }
+
+  function closeBgModal() {
+    $('bgModal').hidden = true;
+  }
+
+  async function saveBg() {
+    const btn = $('saveBg');
+    btn.disabled = true;
+    try {
+      await apiJson('/api/site-config', { bucketId: B2_CONFIG.bucketId, background: bgSelection });
+      applySiteBackground(bgSelection);
+      closeBgModal();
+      setStatus(t('bgSaved'));
+    } catch (error) {
+      alert(t('bgFailed') + '：' + error.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ================= 评论 / 留言 =================
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function postIdOf(post) {
+    return String(post._fileName || '').split('/').pop().replace(/\.json$/, '');
+  }
+
+  function formatTime(iso) {
+    try { return new Date(iso).toLocaleString(dateLocale()); } catch (e) { return ''; }
+  }
+
+  function commentHtml(item, canDelete) {
+    return `<div class="comment-item">
+      <div class="comment-head">
+        <span>${escapeHtml(item.name)} · ${formatTime(item.time)}</span>
+        ${canDelete ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+      </div>
+      <div class="comment-text">${escapeHtml(item.text)}</div>
+    </div>`;
+  }
+
+  function bindDeleteButtons(root) {
+    root.querySelectorAll('.comment-delete').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const file = btn.dataset.file;
+        if (!file || !confirm(t('delete') + '?')) return;
+        try {
+          await apiJson('/api/comments', { action: 'delete', file, bucketId: B2_CONFIG.bucketId });
+          await loadGuestbook();
+          if (state.detailPost) await loadComments(state.detailPost);
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+    });
+  }
+
+  async function loadComments(post) {
+    const list = $('commentList');
+    list.innerHTML = `<div class="comment-empty">${t('loadingMore')}</div>`;
+    try {
+      const res = await fetch(`/api/comments?type=card&postId=${encodeURIComponent(postIdOf(post))}`, { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.message) || res.status);
+
+      const items = (data && data.items) || [];
+      list.innerHTML = items.length
+        ? items.map((item) => commentHtml(item, state.authed)).join('')
+        : `<div class="comment-empty">${t('commentEmpty')}</div>`;
+      bindDeleteButtons(list);
+    } catch (error) {
+      console.warn(error);
+      list.innerHTML = `<div class="comment-empty">${t('commentFailed')}</div>`;
+    }
+  }
+
+  async function submitComment(e) {
+    e.preventDefault();
+    const post = state.detailPost;
+    if (!post) return;
+
+    const text = $('commentText').value.trim();
+    if (!text) return;
+
+    const btn = $('commentSubmit');
+    btn.disabled = true;
+    btn.textContent = t('sending');
+
+    try {
+      const res = await fetch('/api/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'card',
+          postId: postIdOf(post),
+          name: $('commentName').value.trim(),
+          text,
+          website: $('commentWebsite').value
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.message) || res.status);
+
+      $('commentText').value = '';
+      await loadComments(post);
+    } catch (error) {
+      alert(t('commentFailed') + '：' + error.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = t('send');
+    }
+  }
+
+  async function loadGuestbook() {
+    const list = $('gbList');
+    list.innerHTML = `<div class="comment-empty">${t('loadingMore')}</div>`;
+    try {
+      const res = await fetch('/api/comments?type=guestbook', { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.message) || res.status);
+
+      const items = (data && data.items) || [];
+      list.innerHTML = items.length
+        ? items.map((item) => `<div class="gb-item">
+            <div class="gb-head">
+              <span>${escapeHtml(item.name)} · ${formatTime(item.time)}</span>
+              ${state.authed ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
+            </div>
+            <div class="gb-text">${escapeHtml(item.text)}</div>
+          </div>`).join('')
+        : `<div class="comment-empty">${t('gbEmpty')}</div>`;
+      bindDeleteButtons(list);
+    } catch (error) {
+      console.warn(error);
+      list.innerHTML = `<div class="comment-empty">${t('gbFailed')}</div>`;
+    }
+  }
+
+  async function submitGuestbook(e) {
+    e.preventDefault();
+    const text = $('gbText').value.trim();
+    if (!text) return;
+
+    const btn = $('gbSubmit');
+    const status = $('gbStatus');
+    btn.disabled = true;
+    btn.textContent = t('sending');
+    status.textContent = '';
+
+    try {
+      const res = await fetch('/api/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'guestbook',
+          name: $('gbName').value.trim(),
+          text,
+          website: $('gbWebsite').value
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.message) || res.status);
+
+      $('gbText').value = '';
+      status.textContent = t('gbSent');
+      await loadGuestbook();
+    } catch (error) {
+      status.textContent = t('gbFailed');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = t('send');
+    }
+  }
+
   // ================= 事件绑定 =================
   function bindEvents() {
     $('adminToggle').addEventListener('click', () => showAuthPanel($('authPanel').hidden));
@@ -1978,6 +2831,13 @@
     $('loginBtn').addEventListener('click', login);
     $('logoutBtn').addEventListener('click', logout);
     $('backfillBtn').addEventListener('click', backfillThumbs);
+    $('bgSettingsBtn').addEventListener('click', openBgModal);
+    $('closeBgModal').addEventListener('click', closeBgModal);
+    $('cancelBg').addEventListener('click', closeBgModal);
+    $('saveBg').addEventListener('click', saveBg);
+    $('bgModal').addEventListener('click', (e) => {
+      if (e.target === $('bgModal')) closeBgModal();
+    });
     $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 
     $('postBtn').addEventListener('click', openPublish);
@@ -2011,6 +2871,22 @@
       e.stopPropagation();
       togglePrivacy();
     });
+    $('detailTranslateBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleDetailTranslation();
+    });
+
+    $('commentForm').addEventListener('submit', submitComment);
+    $('gbForm').addEventListener('submit', submitGuestbook);
+
+    window.addEventListener('storage', (e) => {
+      if (e.key !== 'lang') return;
+      const next = localStorage.getItem('lang') || 'ja';
+      UI_LANG = I18N[next] ? next : 'zh';
+      applyLanguage();
+      loadPosts();
+      loadGuestbook();
+    });
 
     document.addEventListener('keydown', (e) => {
       if (!$('lightbox').hidden) {
@@ -2036,6 +2912,9 @@
     initToolbar();
     bindEvents();
     refreshAuthUi();
+    applyLanguage();
+    loadSiteBackground();
+    loadGuestbook();
     loadPosts();
   });
 </script>
