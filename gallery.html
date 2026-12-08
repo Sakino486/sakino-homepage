@@ -2159,6 +2159,7 @@
         return;
       }
       localStorage.setItem('gallery_auth', 'true');
+      localStorage.setItem('gallery_session', password);
       sessionStorage.setItem('gallery_pw', password);
       $('password').value = '';
       refreshAuthUi();
@@ -2171,10 +2172,18 @@
 
   function logout() {
     localStorage.removeItem('gallery_auth');
+    localStorage.removeItem('gallery_session');
     sessionStorage.removeItem('gallery_pw');
     refreshAuthUi();
     showAuthPanel(false);
     loadPosts();
+  }
+
+  function restoreSession() {
+    if (localStorage.getItem('gallery_auth') !== 'true') return;
+    if (sessionStorage.getItem('gallery_pw')) return;
+    const saved = localStorage.getItem('gallery_session');
+    if (saved) sessionStorage.setItem('gallery_pw', saved);
   }
 
   function authHeaders(json) {
@@ -2189,6 +2198,7 @@
   function handleAuthFailure(res) {
     if (res.status !== 401) return false;
     localStorage.removeItem('gallery_auth');
+    localStorage.removeItem('gallery_session');
     sessionStorage.removeItem('gallery_pw');
     refreshAuthUi();
     return true;
@@ -4069,6 +4079,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     initToolbar();
     bindEvents();
+    restoreSession();
     refreshAuthUi();
     applyLanguage();
     loadSiteBackground();
