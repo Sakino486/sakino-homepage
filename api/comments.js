@@ -148,11 +148,14 @@ export default async function handler(req, res) {
         ]);
 
         const counts = {};
+        const latestFile = new Map();
         for (const file of cm.files || []) {
           const parts = String(file.fileName).split('/');
           if (parts.length < 3 || !parts[1]) continue;
           if (!authorized && parts[2].startsWith('p-')) continue;
           counts[parts[1]] = (counts[parts[1]] || 0) + 1;
+          const prev = latestFile.get(parts[1]);
+          if (!prev || file.uploadTimestamp > prev.uploadTimestamp) latestFile.set(parts[1], file);
         }
 
         const guestbookCount = (gb.files || []).filter((file) => {
@@ -160,8 +163,25 @@ export default async function handler(req, res) {
           return authorized || !base.startsWith('p-');
         }).length;
 
+        const latest = {};
+        const previews = await mapLimit([...latestFile.entries()], 6, async ([pid, file]) => {
+          const url = `https://f005.backblazeb2.com/file/${encodeURIComponent(bucketName)}/${file.fileName.split('/').map(encodeURIComponent).join('/')}`;
+          const r = await fetch(url, { cache: 'no-store' });
+          if (!r.ok) return null;
+          const data = await r.json();
+          return [pid, {
+            name: String(data.name || '').slice(0, MAX_NAME),
+            text: String(data.text || '').slice(0, 200),
+            time: data.time || new Date(file.uploadTimestamp).toISOString(),
+            private: String(file.fileName).split('/').pop().startsWith('p-')
+          }];
+        });
+        for (const entry of previews) {
+          if (entry) latest[entry[0]] = entry[1];
+        }
+
         res.setHeader('Cache-Control', 'no-store');
-        return res.status(200).json({ guestbook: guestbookCount, counts });
+        return res.status(200).json({ guestbook: guestbookCount, counts, latest });
       }
 
       let prefix;

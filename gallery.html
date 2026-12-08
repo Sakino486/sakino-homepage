@@ -89,9 +89,45 @@
   .post-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    grid-auto-rows: 500px;
+    grid-auto-rows: auto;
     gap: 22px;
-    align-items: stretch;
+    align-items: start;
+  }
+  .post-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+  .card-comment-preview {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: #fff;
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-comment-preview:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(31,41,51,0.1); }
+  .card-comment-preview .comment-avatar {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    font-size: 12px;
+  }
+  .cpp-body { flex: 1; min-width: 0; }
+  .cpp-line { font-size: 13px; line-height: 1.5; word-break: break-word; }
+  .cpp-name { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  .cpp-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cpp-meta {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    gap: 10px;
   }
   .card {
     background: var(--card);
@@ -102,7 +138,7 @@
     transition: transform 0.25s ease, box-shadow 0.25s ease;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    height: 500px;
     position: relative;
   }
   .card-bg {
@@ -943,6 +979,8 @@
     transition: opacity 0.5s;
   }
   .header-bg.show { opacity: 1; }
+  .header-bg.bg-blur,
+  .body-bg.bg-blur { filter: blur(16px); }
   .site-header > h1,
   .site-header > p { position: relative; z-index: 1; }
 
@@ -1727,6 +1765,7 @@
     detailPost: null,
     commentPost: null,
     commentCounts: {},
+    commentLatest: {},
     guestbookCount: 0,
     spaceLibrary: [],
     cardLibrary: []
@@ -2106,6 +2145,7 @@
       if (!res.ok) return;
       const data = await res.json();
       state.commentCounts = data.counts || {};
+      state.commentLatest = data.latest || {};
       state.guestbookCount = data.guestbook || 0;
       updateGuestbookBadge();
     } catch (error) {
@@ -2365,7 +2405,13 @@
       });
     }
 
-    return card;
+    const item = document.createElement('div');
+    item.className = 'post-item';
+    item.dataset.postId = postId;
+    item.appendChild(card);
+    const preview = buildCommentPreview(post);
+    if (preview) item.appendChild(preview);
+    return item;
   }
 
   // ================= 全屏详情 =================
@@ -2728,9 +2774,23 @@
     const blob = await compressForBackground(file, prefix === 'space' ? 1920 : 1600);
     if (!blob) throw new Error('compress failed');
 
-    const name = `backgrounds/${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}.jpg`;
+    const stem = `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+    const name = `backgrounds/${stem}.jpg`;
     const upload = new File([blob], 'background.jpg', { type: 'image/jpeg' });
     await uploadSmall(upload, name);
+
+    try {
+      const thumbBlob = await compressForBackground(blob, 48);
+      if (thumbBlob) {
+        await uploadSmall(
+          new File([thumbBlob], 'thumb.jpg', { type: 'image/jpeg' }),
+          `backgrounds/thumb-${stem}.jpg`
+        );
+      }
+    } catch (error) {
+      console.warn('背景缩略图生成失败', error);
+    }
+
     return `${B2_CONFIG.downloadUrl}/file/${B2_CONFIG.bucketName}/${name}`;
   }
 
@@ -3259,32 +3319,80 @@
     return out;
   }
 
+  function thumbUrlFor(url) {
+    if (!url) return '';
+    if (url === '/assets/space-bg.jpg') return '/assets/space-bg-thumb.jpg';
+    const marker = '/backgrounds/';
+    const index = url.indexOf(marker);
+    if (index < 0) return '';
+    const base = url.slice(index + marker.length);
+    if (base.startsWith('thumb-')) return '';
+    return url.slice(0, index + marker.length) + 'thumb-' + base;
+  }
+
+  function paintBackground(el, url, settings) {
+    el.style.backgroundImage = `url('${url}')`;
+    el.style.backgroundPosition = `${settings.x}% ${settings.y}%`;
+    el.style.transform = `scale(${settings.zoom})`;
+    el.style.transformOrigin = `${settings.x}% ${settings.y}%`;
+  }
+
+  function loadBackgroundLayer(el, fullUrl, settings) {
+    const thumb = thumbUrlFor(fullUrl);
+    if (!thumb) {
+      paintBackground(el, fullUrl, settings);
+      return;
+    }
+
+    const thumbImg = new Image();
+    thumbImg.onload = () => {
+      paintBackground(el, thumb, settings);
+      el.classList.add('bg-blur');
+
+      const fullImg = new Image();
+      fullImg.onload = () => {
+        paintBackground(el, fullUrl, settings);
+        el.classList.remove('bg-blur');
+      };
+      fullImg.onerror = () => el.classList.remove('bg-blur');
+      fullImg.src = fullUrl;
+    };
+    thumbImg.onerror = () => {
+      paintBackground(el, fullUrl, settings);
+      el.classList.remove('bg-blur');
+    };
+    thumbImg.src = thumb;
+  }
+
   function applySiteBackground(config) {
     siteBg = normalizeBg(config);
 
     const headerBg = $('headerBg');
     const header = document.querySelector('.site-header');
     if (siteBg.header) {
-      headerBg.style.backgroundImage = `url('${siteBg.header}')`;
-      headerBg.style.backgroundPosition = `${siteBg.headerX}% ${siteBg.headerY}%`;
-      headerBg.style.transform = `scale(${siteBg.headerZoom})`;
-      headerBg.style.transformOrigin = `${siteBg.headerX}% ${siteBg.headerY}%`;
+      loadBackgroundLayer(headerBg, siteBg.header, {
+        zoom: siteBg.headerZoom,
+        x: siteBg.headerX,
+        y: siteBg.headerY
+      });
       headerBg.classList.add('show');
       header.classList.add('has-bg');
     } else {
-      headerBg.classList.remove('show');
+      headerBg.classList.remove('show', 'bg-blur');
       headerBg.style.backgroundImage = '';
       header.classList.remove('has-bg');
     }
 
     const bodyBg = $('bodyBg');
     if (siteBg.body) {
-      bodyBg.style.backgroundImage = `url('${siteBg.body}')`;
-      bodyBg.style.backgroundPosition = `${siteBg.bodyX}% ${siteBg.bodyY}%`;
-      bodyBg.style.transform = `scale(${siteBg.bodyZoom})`;
-      bodyBg.style.transformOrigin = `${siteBg.bodyX}% ${siteBg.bodyY}%`;
+      loadBackgroundLayer(bodyBg, siteBg.body, {
+        zoom: siteBg.bodyZoom,
+        x: siteBg.bodyX,
+        y: siteBg.bodyY
+      });
       document.body.classList.add('has-space-bg');
     } else {
+      bodyBg.classList.remove('bg-blur');
       bodyBg.style.backgroundImage = '';
       document.body.classList.remove('has-space-bg');
     }
@@ -3490,6 +3598,47 @@
     return `<div class="comment-avatar" style="background:${color}">${escapeHtml(label)}</div>`;
   }
 
+  function buildCommentPreview(post) {
+    const postId = postIdOf(post);
+    const latest = state.commentLatest[postId];
+    if (!latest) return null;
+
+    const count = state.commentCounts[postId] || 1;
+    const el = document.createElement('div');
+    el.className = 'card-comment-preview';
+    el.innerHTML = `
+      ${avatarHtml(latest.name)}
+      <div class="cpp-body">
+        <div class="cpp-line">
+          <span class="cpp-name">${escapeHtml(latest.name)}</span>
+          <span class="cpp-text">${escapeHtml(latest.text)}</span>
+          ${latest.private ? `<span class="private-tag">${t('privateTag')}</span>` : ''}
+        </div>
+        <div class="cpp-meta">
+          <span>${formatTime(latest.time)}</span>
+          <span>${t('commentsTitle')} ${count}</span>
+        </div>
+      </div>`;
+    el.addEventListener('click', () => openComments(post));
+    return el;
+  }
+
+  function refreshCardCommentPreview(postId) {
+    const item = document.querySelector(`.post-item[data-post-id="${postId}"]`);
+    if (!item) return;
+    const post = state.posts.find((candidate) => postIdOf(candidate) === postId);
+    if (!post) return;
+
+    const old = item.querySelector('.card-comment-preview');
+    const fresh = buildCommentPreview(post);
+    if (fresh) {
+      if (old) old.replaceWith(fresh);
+      else item.appendChild(fresh);
+    } else if (old) {
+      old.remove();
+    }
+  }
+
   function commentHtml(item, canDelete) {
     return `<div class="comment-item">
       ${avatarHtml(item.name)}
@@ -3514,6 +3663,7 @@
           await loadGuestbook();
           if (state.commentPost) await loadComments(state.commentPost);
           await loadCounts();
+          if (state.commentPost) refreshCardCommentPreview(postIdOf(state.commentPost));
         } catch (error) {
           alert(error.message);
         }
@@ -3600,7 +3750,16 @@
 
       const postId = postIdOf(post);
       state.commentCounts[postId] = (state.commentCounts[postId] || 0) + 1;
+      if (data && data.item) {
+        state.commentLatest[postId] = {
+          name: data.item.name,
+          text: data.item.text,
+          time: data.item.time,
+          private: Boolean(data.item.private)
+        };
+      }
       updateCardCommentCount(postId);
+      refreshCardCommentPreview(postId);
     } catch (error) {
       alert(t('commentFailed') + '：' + error.message);
     } finally {
