@@ -687,6 +687,21 @@
     margin-bottom: 16px;
   }
   .detail-flags { display: flex; gap: 8px; }
+  .detail-head-right { display: flex; align-items: center; gap: 12px; }
+  .privacy-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 5px 12px;
+    background: rgba(120, 120, 120, 0.18);
+    color: inherit;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s;
+    opacity: 0.9;
+  }
+  .privacy-btn:hover { background: rgba(120, 120, 120, 0.3); }
+  .privacy-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .detail-text {
     position: relative;
     z-index: 1;
@@ -941,7 +956,10 @@
       <div class="detail-bg" id="detailBg"></div>
       <div class="detail-head">
         <span id="detailTime"></span>
-        <span class="detail-flags" id="detailFlags"></span>
+        <div class="detail-head-right">
+          <span class="detail-flags" id="detailFlags"></span>
+          <button class="privacy-btn" id="privacyBtn" hidden></button>
+        </div>
       </div>
       <div class="detail-text" id="detailText"></div>
       <div class="detail-media" id="detailMedia"></div>
@@ -974,8 +992,11 @@
     publishFiles: [],
     publishBackground: '',
     publishBackgroundImage: '',
-    lightbox: { post: null, index: 0 }
+    lightbox: { post: null, index: 0 },
+    detailPost: null
   };
+
+  let loadGeneration = 0;
 
   const $ = (id) => document.getElementById(id);
   const statusEl = $('status');
@@ -1086,6 +1107,7 @@
   }
 
   async function loadPosts() {
+    const gen = ++loadGeneration;
     refreshAuthUi();
     $('postGrid').innerHTML = '';
     $('emptyState').hidden = true;
@@ -1114,6 +1136,8 @@
         }
       }
 
+      if (gen !== loadGeneration) return;
+
       all.sort((a, b) => timestampOf(b.fileName) - timestampOf(a.fileName));
       state.files = all;
 
@@ -1123,14 +1147,14 @@
         return;
       }
 
-      await renderNextPage();
+      await renderNextPage(gen);
     } catch (error) {
       console.error(error);
-      setStatus('加载失败：' + error.message);
+      if (gen === loadGeneration) setStatus('加载失败：' + error.message);
     }
   }
 
-  async function renderNextPage() {
+  async function renderNextPage(gen = loadGeneration) {
     const batch = state.files.slice(state.rendered, state.rendered + PAGE_SIZE);
     if (batch.length === 0) return;
 
@@ -1138,6 +1162,7 @@
     $('loadMore').textContent = '加载中...';
 
     const posts = await mapLimit(batch, 6, (file) => fetchMeta(file, file.isPrivate));
+    if (gen !== loadGeneration) return;
     for (const post of posts) {
       if (!post) continue;
       state.posts.push(post);
@@ -1255,6 +1280,7 @@
     const view = $('detailView');
     view.hidden = false;
     document.body.style.overflow = 'hidden';
+    state.detailPost = post;
     view.style.background = post.background || '#ffffff';
     view.style.color = post.textColor || '#1f2933';
     view.style.fontFamily = post.font || '';
@@ -1276,6 +1302,14 @@
     if (post.media && post.media.length) flags.push(`<span>${post.media.length} 张</span>`);
     $('detailFlags').innerHTML = flags.join('');
 
+    const privacyBtn = $('privacyBtn');
+    if (state.authed) {
+      privacyBtn.hidden = false;
+      privacyBtn.textContent = post.private ? '设为公开' : '设为私密';
+    } else {
+      privacyBtn.hidden = true;
+    }
+
     $('detailText').innerHTML = post.content || '';
 
     const mediaEl = $('detailMedia');
@@ -1287,10 +1321,37 @@
     view.scrollTop = 0;
   }
 
+  async function togglePrivacy() {
+    const post = state.detailPost;
+    if (!post) return;
+    const target = !post.private;
+    const ok = confirm(target
+      ? '设为私密？设置后只有登录后能看到这条内容。'
+      : '设为公开？设置后所有访客都能看到这条内容。');
+    if (!ok) return;
+
+    const btn = $('privacyBtn');
+    btn.disabled = true;
+    try {
+      await apiJson('/api/b2-set-private', {
+        bucketId: B2_CONFIG.bucketId,
+        metaFileName: post._fileName,
+        private: target
+      });
+      closeDetail();
+      await loadPosts();
+    } catch (error) {
+      alert('操作失败：' + error.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function closeDetail() {
     $('detailView').hidden = true;
     document.body.style.overflow = '';
     $('detailMedia').innerHTML = '';
+    state.detailPost = null;
   }
 
   // ================= 灯箱 =================
@@ -1945,6 +2006,10 @@
     $('detailClose').addEventListener('click', closeDetail);
     $('detailView').addEventListener('click', (e) => {
       if (e.target === $('detailView')) closeDetail();
+    });
+    $('privacyBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePrivacy();
     });
 
     document.addEventListener('keydown', (e) => {
