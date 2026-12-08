@@ -97,9 +97,10 @@ async function uploadJson(apiUrl, authToken, bucketId, fileName, object) {
 function safeBackground(value) {
   const v = String(value || '').trim();
   if (!v) return '';
-  if (v.length > 200) return '';
-  if (!/^\/assets\/[A-Za-z0-9._-]+$/.test(v)) return '';
-  return v;
+  if (v.length > 300) return '';
+  const isAsset = /^\/assets\/[A-Za-z0-9._-]+$/.test(v);
+  const isUploaded = /^https:\/\/f005\.backblazeb2\.com\/file\/sakino-personal\/backgrounds\/[A-Za-z0-9._-]+$/.test(v);
+  return isAsset || isUploaded ? v : '';
 }
 
 export default async function handler(req, res) {

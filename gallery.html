@@ -498,6 +498,32 @@
     background: #cbd5e1;
     transform: rotate(-38deg);
   }
+  .swatch.upload {
+    width: 34px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px dashed #c7d0d9;
+    background: #f8fafb;
+    color: #6b7280;
+    font-size: 14px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .swatch.upload:hover { border-color: var(--accent); color: var(--accent); }
+  .bg-option.upload {
+    border: 2px dashed #c7d0d9;
+    background: #f8fafb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .bg-option.upload:hover { border-color: var(--accent); color: var(--accent); }
 
   .editor-wrap {
     position: relative;
@@ -1143,6 +1169,7 @@
             ＋ 添加图片 / 视频
             <input type="file" id="mediaInput" accept="image/*,video/*" multiple hidden>
           </label>
+          <input type="file" id="bgImageInput" accept="image/*" hidden>
           <span class="hint">单文件最大 5GB，自动生成缩略图</span>
         </div>
 
@@ -1176,6 +1203,7 @@
       </div>
       <div class="modal-body">
         <div class="bg-options" id="bgOptions"></div>
+        <input type="file" id="spaceBgInput" accept="image/*" hidden>
         <p class="bg-hint" id="bgHint">背景对所有访客生效，图片会自动压缩后加载。</p>
       </div>
       <div class="modal-foot">
@@ -1313,7 +1341,11 @@
       bgCancel: 'キャンセル',
       bgHint: '背景はすべての訪問者に反映されます。',
       bgSaved: '保存しました',
-      bgFailed: '保存できませんでした'
+      bgFailed: '保存できませんでした',
+      upload: 'アップロード',
+      uploading: 'アップロード中...',
+      uploadFailed: 'アップロードできませんでした',
+      customBg: 'カスタム'
     },
     zh: {
       locale: 'zh-CN',
@@ -1369,7 +1401,11 @@
       bgCancel: '取消',
       bgHint: '背景对所有访客生效，图片会自动压缩后加载。',
       bgSaved: '已保存',
-      bgFailed: '保存失败'
+      bgFailed: '保存失败',
+      upload: '上传',
+      uploading: '上传中...',
+      uploadFailed: '上传失败',
+      customBg: '自定义'
     },
     en: {
       locale: 'en-US',
@@ -1425,7 +1461,11 @@
       bgCancel: 'Cancel',
       bgHint: 'Applies to all visitors. Images are compressed automatically.',
       bgSaved: 'Saved',
-      bgFailed: 'Failed to save'
+      bgFailed: 'Failed to save',
+      upload: 'Upload',
+      uploading: 'Uploading...',
+      uploadFailed: 'Upload failed',
+      customBg: 'Custom'
     }
   };
 
@@ -2069,6 +2109,14 @@
       btn.addEventListener('click', () => setImageBackground(bg.value));
       imageSwatches.appendChild(btn);
     }
+
+    const uploadSwatch = document.createElement('button');
+    uploadSwatch.type = 'button';
+    uploadSwatch.className = 'swatch upload';
+    uploadSwatch.textContent = '＋';
+    uploadSwatch.title = t('upload');
+    uploadSwatch.addEventListener('click', () => $('bgImageInput').click());
+    imageSwatches.appendChild(uploadSwatch);
   }
 
   function setBaseBackground(value) {
@@ -2095,6 +2143,47 @@
       if (el.dataset.kind === 'base') el.classList.toggle('selected', el.dataset.value === state.publishBackground);
       if (el.dataset.kind === 'image') el.classList.toggle('selected', el.dataset.value === state.publishBackgroundImage);
     });
+  }
+
+  async function compressForBackground(file, maxSide) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (bitmap.close) bitmap.close();
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  }
+
+  async function uploadBackgroundImage(file, prefix) {
+    if (!file.type.startsWith('image/')) throw new Error('not an image');
+    const blob = await compressForBackground(file, prefix === 'space' ? 1920 : 1600);
+    if (!blob) throw new Error('compress failed');
+
+    const name = `backgrounds/${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}.jpg`;
+    const upload = new File([blob], 'background.jpg', { type: 'image/jpeg' });
+    await uploadSmall(upload, name);
+    return `${B2_CONFIG.downloadUrl}/file/${B2_CONFIG.bucketName}/${name}`;
+  }
+
+  function addImageSwatch(url, select) {
+    const imageSwatches = $('imageSwatches');
+    let btn = Array.from(imageSwatches.querySelectorAll('.swatch')).find((el) => el.dataset.value === url);
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch img';
+      btn.style.backgroundImage = `url('${url}')`;
+      btn.title = t('customBg');
+      btn.dataset.kind = 'image';
+      btn.dataset.value = url;
+      btn.addEventListener('click', () => setImageBackground(url));
+      const uploadSwatch = imageSwatches.querySelector('.swatch.upload');
+      imageSwatches.insertBefore(btn, uploadSwatch || null);
+    }
+    if (select) setImageBackground(url);
   }
 
   function openPublish() {
@@ -2622,9 +2711,16 @@
   function renderBgOptions() {
     const wrap = $('bgOptions');
     wrap.innerHTML = '';
-    bgSelection = siteBackground;
+    if (!bgSelection) bgSelection = siteBackground;
 
-    for (const preset of BG_PRESETS) {
+    const options = [...BG_PRESETS];
+    for (const value of [siteBackground, bgSelection]) {
+      if (value && !options.some((item) => item.value === value)) {
+        options.push({ value, key: 'customBg', image: value });
+      }
+    }
+
+    for (const preset of options) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'bg-option' + (preset.image ? '' : ' none') + (preset.value === bgSelection ? ' selected' : '');
@@ -2637,10 +2733,18 @@
       });
       wrap.appendChild(btn);
     }
+
+    const uploadTile = document.createElement('button');
+    uploadTile.type = 'button';
+    uploadTile.className = 'bg-option upload';
+    uploadTile.textContent = t('upload');
+    uploadTile.addEventListener('click', () => $('spaceBgInput').click());
+    wrap.appendChild(uploadTile);
   }
 
   function openBgModal() {
     showAuthPanel(false);
+    bgSelection = siteBackground;
     renderBgOptions();
     $('bgModal').hidden = false;
   }
@@ -2852,6 +2956,40 @@
     $('mediaInput').addEventListener('change', (e) => {
       addFiles(e.target.files);
       e.target.value = '';
+    });
+
+    $('bgImageInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        setStatus(t('uploading'));
+        const url = await uploadBackgroundImage(file, 'card');
+        addImageSwatch(url, true);
+        setStatus(t('statusLoaded', { n: state.posts.length }));
+      } catch (error) {
+        alert(t('uploadFailed') + '：' + error.message);
+      }
+    });
+
+    $('spaceBgInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const saveButton = $('saveBg');
+      saveButton.disabled = true;
+      try {
+        setStatus(t('uploading'));
+        const url = await uploadBackgroundImage(file, 'space');
+        bgSelection = url;
+        renderBgOptions();
+        $('bgModal').hidden = false;
+        setStatus(t('bgSaved'));
+      } catch (error) {
+        alert(t('uploadFailed') + '：' + error.message);
+      } finally {
+        saveButton.disabled = false;
+      }
     });
 
     $('loadMore').addEventListener('click', () => renderNextPage());

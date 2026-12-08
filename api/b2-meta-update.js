@@ -108,9 +108,9 @@ export default async function handler(req, res) {
       backgroundImage: (() => {
         const v = String(post.backgroundImage || '').trim();
         if (!v || v.length > 300) return '';
-        if (!/^(\/assets\/|https:\/\/)/.test(v)) return '';
-        if (v.includes('..') || v.includes("'") || v.includes('"')) return '';
-        return v;
+        const ok = /^\/assets\/[A-Za-z0-9._-]+$/.test(v)
+          || /^https:\/\/f005\.backblazeb2\.com\/file\/sakino-personal\/backgrounds\/[A-Za-z0-9._-]+$/.test(v);
+        return ok ? v : '';
       })(),
       font: String(post.font || '').slice(0, 80),
       textColor: String(post.textColor || '').slice(0, 32),

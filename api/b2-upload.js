@@ -137,8 +137,9 @@ function safeRelativePath(name) {
 function safeImagePath(value) {
   const v = String(value || '').trim();
   if (!v || v.length > 300) return '';
-  if (!/^(\/assets\/|https:\/\/)/.test(v)) return '';
-  if (v.includes('..') || v.includes("'") || v.includes('"')) return '';
+  const isAsset = /^\/assets\/[A-Za-z0-9._-]+$/.test(v);
+  const isUploaded = /^https:\/\/f005\.backblazeb2\.com\/file\/sakino-personal\/backgrounds\/[A-Za-z0-9._-]+$/.test(v);
+  if (!isAsset && !isUploaded) return '';
   return v;
 }
 
