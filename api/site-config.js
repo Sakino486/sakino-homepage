@@ -103,6 +103,12 @@ function safeBackground(value) {
   return isAsset || isUploaded ? v : '';
 }
 
+function clampNum(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 export default async function handler(req, res) {
   const bucketName = cleanEnv(process.env.B2_BUCKET_NAME) || 'sakino-personal';
   const bucketId = cleanEnv(req.body && req.body.bucketId) || cleanEnv(req.query && req.query.bucketId) || '56fa12372214408991760c18';
@@ -114,13 +120,21 @@ export default async function handler(req, res) {
       const upstream = await fetch(url, { cache: 'no-store' });
       res.setHeader('Cache-Control', 'no-store');
       if (upstream.status === 404) {
-        return res.status(200).json({ header: '', body: '' });
+        return res.status(200).json({
+          header: '', body: '', headerZoom: 1, headerX: 50, headerY: 50, bodyZoom: 1, bodyX: 50, bodyY: 50
+        });
       }
       if (!upstream.ok) throw fail('config_unavailable', `读取配置失败：${upstream.status}`, 502);
       const data = await upstream.json();
       return res.status(200).json({
         header: safeBackground(data.header),
-        body: safeBackground(data.body || data.background)
+        body: safeBackground(data.body || data.background),
+        headerZoom: clampNum(data.headerZoom, 1, 3, 1),
+        headerX: clampNum(data.headerX, 0, 100, 50),
+        headerY: clampNum(data.headerY, 0, 100, 50),
+        bodyZoom: clampNum(data.bodyZoom, 1, 3, 1),
+        bodyX: clampNum(data.bodyX, 0, 100, 50),
+        bodyY: clampNum(data.bodyY, 0, 100, 50)
       });
     }
 
@@ -139,13 +153,21 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: '内容区背景参数不合法' });
       }
 
-      const { apiUrl, authToken } = await authorize();
-      await uploadJson(apiUrl, authToken, bucketId, CONFIG_FILE, {
+      const config = {
         header,
         body: bodyBg,
+        headerZoom: clampNum(body.headerZoom, 1, 3, 1),
+        headerX: clampNum(body.headerX, 0, 100, 50),
+        headerY: clampNum(body.headerY, 0, 100, 50),
+        bodyZoom: clampNum(body.bodyZoom, 1, 3, 1),
+        bodyX: clampNum(body.bodyX, 0, 100, 50),
+        bodyY: clampNum(body.bodyY, 0, 100, 50),
         updatedAt: new Date().toISOString()
-      });
-      return res.status(200).json({ success: true, header, body: bodyBg });
+      };
+
+      const { apiUrl, authToken } = await authorize();
+      await uploadJson(apiUrl, authToken, bucketId, CONFIG_FILE, config);
+      return res.status(200).json({ success: true, ...config });
     }
 
     return res.status(405).json({ error: '不支持的方法' });

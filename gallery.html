@@ -862,6 +862,32 @@
     pointer-events: none;
   }
 
+  .body-bg {
+    position: fixed;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: -2;
+    transform-origin: 50% 50%;
+    pointer-events: none;
+  }
+  .header-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: 0;
+    transform-origin: 50% 50%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .header-bg.show { opacity: 1; }
+  .site-header > h1,
+  .site-header > p { position: relative; z-index: 1; }
+
   /* ---------- translate / card actions ---------- */
   .card-actions-left {
     position: absolute;
@@ -1132,13 +1158,78 @@
   .bg-option.none span { position: static; background: none; color: inherit; padding: 0; }
   .bg-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
 
+  .bg-preview { margin-top: 14px; }
+  .bg-preview-frame {
+    height: 150px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #eef1f4;
+  }
+  .bg-preview-img {
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .bg-controls { display: grid; gap: 6px; margin-top: 10px; }
+  .bg-controls label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .bg-controls label span { flex: 0 0 42px; }
+  .bg-controls input[type="range"] { flex: 1; accent-color: var(--accent); }
+
+  .mini-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .mini-check input { width: 14px; height: 14px; accent-color: var(--accent); }
+
+  .private-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(120, 120, 120, 0.15);
+    font-size: 10px;
+    color: var(--muted);
+    vertical-align: 1px;
+  }
+
+  .comment-context {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f8fafb;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+    white-space: pre-wrap;
+    max-height: 84px;
+    overflow: hidden;
+  }
+  .comment-context:empty { display: none; }
+
+  .modal .gb-list { max-height: 38vh; overflow-y: auto; padding-right: 4px; }
+  .modal .gb-item { background: #f8fafb; box-shadow: none; border: 1px solid var(--line); }
+
   /* ---------- space actions ---------- */
   .space-actions {
     max-width: 1120px;
     margin: 20px auto 0;
     padding: 0 20px;
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 34px;
   }
   .space-action {
@@ -1245,7 +1336,9 @@
 </style>
 </head>
 <body>
+  <div class="body-bg" id="bodyBg"></div>
   <header class="site-header">
+    <div class="header-bg" id="headerBg"></div>
     <button class="admin-entry" id="adminToggle" aria-label="管理员入口">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="4" y="10" width="16" height="10" rx="2"></rect>
@@ -1289,23 +1382,6 @@
       <button class="load-more" id="loadMore" hidden>加载更多</button>
     </div>
   </main>
-
-  <section class="guestbook" id="guestbook">
-    <h2 id="gbTitle">留言板</h2>
-    <p class="gb-desc" id="gbDesc">路过的话，留句话吧。</p>
-    <div class="gb-list" id="gbList"></div>
-    <form class="gb-form" id="gbForm">
-      <div class="gb-compose">
-        <input id="gbName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
-        <textarea id="gbText" maxlength="1000" placeholder="写点什么..." required></textarea>
-      </div>
-      <input type="text" id="gbWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
-      <div class="gb-actions">
-        <span class="gb-status" id="gbStatus"></span>
-        <button class="btn primary" type="submit" id="gbSubmit">发送</button>
-      </div>
-    </form>
-  </section>
 
   <button class="fab" id="postBtn" title="发布内容" hidden>＋</button>
 
@@ -1410,12 +1486,67 @@
           <label><input type="radio" name="bgTarget" value="body"><span id="bgTargetBody">仅内容区</span></label>
         </div>
         <div class="bg-options" id="bgOptions"></div>
+        <div class="bg-preview" id="bgPreview" hidden>
+          <div class="bg-preview-frame"><div class="bg-preview-img" id="bgPreviewImg"></div></div>
+          <div class="bg-controls">
+            <label><span id="bgZoomLabel">放大</span><input type="range" id="bgZoom" min="1" max="3" step="0.05" value="1"></label>
+            <label><span id="bgXLabel">左右</span><input type="range" id="bgX" min="0" max="100" step="1" value="50"></label>
+            <label><span id="bgYLabel">上下</span><input type="range" id="bgY" min="0" max="100" step="1" value="50"></label>
+          </div>
+        </div>
         <input type="file" id="spaceBgInput" accept="image/*" hidden>
         <p class="bg-hint" id="bgHint">背景对所有访客生效，图片会自动压缩后加载。</p>
       </div>
       <div class="modal-foot">
         <button class="btn ghost" id="cancelBg">取消</button>
         <button class="btn primary" id="saveBg">应用</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="guestbookModal" hidden>
+    <div class="modal-card" style="width:min(720px,100%)">
+      <div class="modal-head">
+        <h2 id="gbTitle">留言板</h2>
+        <button class="icon-btn" id="closeGuestbook">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="gb-desc" id="gbDesc">路过的话，留句话吧。</p>
+        <div class="gb-list" id="gbList"></div>
+        <form class="gb-form" id="gbForm">
+          <div class="gb-compose">
+            <input id="gbName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
+            <textarea id="gbText" maxlength="1000" placeholder="写点什么..." required></textarea>
+            <label class="mini-check"><input type="checkbox" id="gbPrivate"><span id="gbPrivateLabel">仅管理员可见</span></label>
+          </div>
+          <input type="text" id="gbWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+          <div class="gb-actions">
+            <span class="gb-status" id="gbStatus"></span>
+            <button class="btn primary" type="submit" id="gbSubmit">发送</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="commentModal" hidden>
+    <div class="modal-card" style="width:min(640px,100%)">
+      <div class="modal-head">
+        <h2 id="commentModalTitle">评论</h2>
+        <button class="icon-btn" id="closeCommentModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="comment-context" id="commentContext"></div>
+        <div class="comment-list" id="commentList"></div>
+        <form class="comment-form" id="commentForm">
+          <div class="comment-compose">
+            <input id="commentName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
+            <textarea id="commentText" maxlength="1000" placeholder="写条评论..." required></textarea>
+            <label class="mini-check"><input type="checkbox" id="commentPrivate"><span id="commentPrivateLabel">仅管理员可见</span></label>
+          </div>
+          <input type="text" id="commentWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+          <button class="comment-send" type="submit" id="commentSubmit">发送</button>
+        </form>
       </div>
     </div>
   </div>
@@ -1469,18 +1600,6 @@
       <div class="detail-text" id="detailText"></div>
       <div class="detail-translation" id="detailTranslation" hidden></div>
       <div class="detail-media" id="detailMedia"></div>
-      <div class="detail-comments" id="detailComments" hidden>
-        <h3 id="commentsTitle">评论</h3>
-        <div class="comment-list" id="commentList"></div>
-        <form class="comment-form" id="commentForm">
-          <div class="comment-compose">
-            <input id="commentName" maxlength="30" placeholder="你的名字（可选）" autocomplete="nickname">
-            <textarea id="commentText" maxlength="1000" placeholder="写条评论..." required></textarea>
-          </div>
-          <input type="text" id="commentWebsite" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
-          <button class="comment-send" type="submit" id="commentSubmit">发送</button>
-        </form>
-      </div>
     </div>
   </div>
 
@@ -1512,6 +1631,7 @@
     publishBackgroundImage: '',
     lightbox: { post: null, index: 0 },
     detailPost: null,
+    commentPost: null,
     commentCounts: {},
     guestbookCount: 0,
     spaceLibrary: [],
@@ -1584,6 +1704,11 @@
       uploading: 'アップロード中...',
       uploadFailed: 'アップロードできませんでした',
       customBg: 'カスタム',
+      privateOnly: '管理者のみ表示',
+      privateTag: '管理者のみ',
+      bgZoom: '拡大',
+      bgPosX: '左右',
+      bgPosY: '上下',
       navGuestbook: '伝言',
       navPhotos: '写真',
       navVisits: 'ログ',
@@ -1655,6 +1780,11 @@
       uploading: '上传中...',
       uploadFailed: '上传失败',
       customBg: '自定义',
+      privateOnly: '仅管理员可见',
+      privateTag: '仅管理员',
+      bgZoom: '放大',
+      bgPosX: '左右',
+      bgPosY: '上下',
       navGuestbook: '留言',
       navPhotos: '照片',
       navVisits: '日志',
@@ -1726,6 +1856,11 @@
       uploading: 'Uploading...',
       uploadFailed: 'Upload failed',
       customBg: 'Custom',
+      privateOnly: 'Admin only',
+      privateTag: 'Admin only',
+      bgZoom: 'Zoom',
+      bgPosX: 'Horizontal',
+      bgPosY: 'Vertical',
       navGuestbook: 'Guestbook',
       navPhotos: 'Photos',
       navVisits: 'Logs',
@@ -1780,11 +1915,17 @@
     $('gbName').placeholder = t('namePlaceholder');
     $('gbText').placeholder = t('gbPlaceholder');
     $('gbSubmit').textContent = t('send');
+    $('gbPrivateLabel').textContent = t('privateOnly');
 
-    $('commentsTitle').textContent = t('commentsTitle');
+    $('commentModalTitle').textContent = t('commentsTitle');
+    $('commentPrivateLabel').textContent = t('privateOnly');
     $('commentName').placeholder = t('namePlaceholder');
     $('commentText').placeholder = t('commentPlaceholder');
     $('commentSubmit').textContent = t('send');
+
+    $('bgZoomLabel').textContent = t('bgZoom');
+    $('bgXLabel').textContent = t('bgPosX');
+    $('bgYLabel').textContent = t('bgPosY');
 
     $('bgModalTitle').textContent = t('bgModalTitle');
     $('bgHint').textContent = t('bgHint');
@@ -2115,7 +2256,7 @@
     if (commentBtn) {
       commentBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        openDetail(post, true);
+        openComments(post);
       });
     }
 
@@ -2155,7 +2296,7 @@
     return buildDetailMediaItem(post, media, index);
   }
 
-  function openDetail(post, scrollToComments = false) {
+  function openDetail(post) {
     const view = $('detailView');
     view.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -2203,16 +2344,7 @@
       mediaEl.appendChild(buildDetailMedia(post, media, index));
     });
 
-    $('detailComments').hidden = false;
-    loadComments(post);
-
     view.scrollTop = 0;
-    if (scrollToComments) {
-      setTimeout(() => {
-        $('detailComments').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        $('commentText').focus({ preventScroll: true });
-      }, 250);
-    }
   }
 
   async function toggleDetailTranslation() {
@@ -2272,8 +2404,6 @@
     $('detailMedia').innerHTML = '';
     $('detailTranslation').hidden = true;
     $('detailTranslation').textContent = '';
-    $('detailComments').hidden = true;
-    $('commentList').innerHTML = '';
     state.detailPost = null;
   }
 
@@ -3032,33 +3162,63 @@
   }
 
   // ================= 空间背景 =================
-  let siteBg = { header: '', body: '' };
-  let bgDraft = { header: '', body: '' };
+  const BG_DEFAULT = () => ({
+    header: '', headerZoom: 1, headerX: 50, headerY: 50,
+    body: '', bodyZoom: 1, bodyX: 50, bodyY: 50
+  });
+  let siteBg = BG_DEFAULT();
+  let bgDraft = BG_DEFAULT();
   let bgSelection = '';
   const BG_PRESETS = [
     { value: '', key: 'bgDefault', image: '' },
     { value: '/assets/space-bg.jpg', key: 'bgFlower', image: '/assets/space-bg.jpg' }
   ];
 
-  function applySiteBackground(config) {
-    siteBg = { header: (config && config.header) || '', body: (config && config.body) || '' };
+  function bgNum(value, min, max, fallback) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
 
-    const body = document.body;
-    if (siteBg.body) {
-      body.classList.add('has-space-bg');
-      body.style.backgroundImage = `url('${siteBg.body}')`;
+  function normalizeBg(config) {
+    const out = BG_DEFAULT();
+    if (!config) return out;
+    out.header = config.header || '';
+    out.body = config.body || '';
+    out.headerZoom = bgNum(config.headerZoom, 1, 3, 1);
+    out.headerX = bgNum(config.headerX, 0, 100, 50);
+    out.headerY = bgNum(config.headerY, 0, 100, 50);
+    out.bodyZoom = bgNum(config.bodyZoom, 1, 3, 1);
+    out.bodyX = bgNum(config.bodyX, 0, 100, 50);
+    out.bodyY = bgNum(config.bodyY, 0, 100, 50);
+    return out;
+  }
+
+  function applySiteBackground(config) {
+    siteBg = normalizeBg(config);
+
+    const headerBg = $('headerBg');
+    if (siteBg.header) {
+      headerBg.style.backgroundImage = `url('${siteBg.header}')`;
+      headerBg.style.backgroundPosition = `${siteBg.headerX}% ${siteBg.headerY}%`;
+      headerBg.style.transform = `scale(${siteBg.headerZoom})`;
+      headerBg.style.transformOrigin = `${siteBg.headerX}% ${siteBg.headerY}%`;
+      headerBg.classList.add('show');
     } else {
-      body.classList.remove('has-space-bg');
-      body.style.backgroundImage = '';
+      headerBg.classList.remove('show');
+      headerBg.style.backgroundImage = '';
     }
 
-    const header = document.querySelector('.site-header');
-    if (siteBg.header) {
-      header.classList.add('has-bg');
-      header.style.backgroundImage = `linear-gradient(180deg, rgba(15,23,42,0.10), rgba(15,23,42,0.32)), url('${siteBg.header}')`;
+    const bodyBg = $('bodyBg');
+    if (siteBg.body) {
+      bodyBg.style.backgroundImage = `url('${siteBg.body}')`;
+      bodyBg.style.backgroundPosition = `${siteBg.bodyX}% ${siteBg.bodyY}%`;
+      bodyBg.style.transform = `scale(${siteBg.bodyZoom})`;
+      bodyBg.style.transformOrigin = `${siteBg.bodyX}% ${siteBg.bodyY}%`;
+      document.body.classList.add('has-space-bg');
     } else {
-      header.classList.remove('has-bg');
-      header.style.backgroundImage = '';
+      bodyBg.style.backgroundImage = '';
+      document.body.classList.remove('has-space-bg');
     }
   }
 
@@ -3067,7 +3227,7 @@
       const res = await fetch('/api/site-config', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      applySiteBackground({ header: data.header || '', body: data.body || '' });
+      applySiteBackground(data);
     } catch (error) {
       console.warn('背景加载失败', error);
     }
@@ -3085,13 +3245,78 @@
     return bgDraft.header === bgDraft.body ? bgDraft.header : null;
   }
 
+  function targetSettings() {
+    const target = bgTargetValue();
+    if (target === 'body') return { zoom: bgDraft.bodyZoom, x: bgDraft.bodyX, y: bgDraft.bodyY };
+    return { zoom: bgDraft.headerZoom, x: bgDraft.headerX, y: bgDraft.headerY };
+  }
+
+  function setTargetTransform(patch) {
+    const target = bgTargetValue();
+    if (target !== 'body') {
+      if (patch.zoom != null) bgDraft.headerZoom = patch.zoom;
+      if (patch.x != null) bgDraft.headerX = patch.x;
+      if (patch.y != null) bgDraft.headerY = patch.y;
+    }
+    if (target !== 'header') {
+      if (patch.zoom != null) bgDraft.bodyZoom = patch.zoom;
+      if (patch.x != null) bgDraft.bodyX = patch.x;
+      if (patch.y != null) bgDraft.bodyY = patch.y;
+    }
+    updateBgPreview();
+  }
+
   function setTargetValue(value) {
     const target = bgTargetValue();
-    if (target === 'header') bgDraft.header = value;
-    else if (target === 'body') bgDraft.body = value;
-    else { bgDraft.header = value; bgDraft.body = value; }
+    if (target === 'header') {
+      bgDraft.header = value;
+      bgDraft.headerZoom = 1;
+      bgDraft.headerX = 50;
+      bgDraft.headerY = 50;
+    } else if (target === 'body') {
+      bgDraft.body = value;
+      bgDraft.bodyZoom = 1;
+      bgDraft.bodyX = 50;
+      bgDraft.bodyY = 50;
+    } else {
+      bgDraft.header = value;
+      bgDraft.headerZoom = 1;
+      bgDraft.headerX = 50;
+      bgDraft.headerY = 50;
+      bgDraft.body = value;
+      bgDraft.bodyZoom = 1;
+      bgDraft.bodyX = 50;
+      bgDraft.bodyY = 50;
+    }
     bgSelection = value;
     renderBgOptions();
+  }
+
+  function previewValue() {
+    const target = bgTargetValue();
+    if (target === 'header') return bgDraft.header;
+    if (target === 'body') return bgDraft.body;
+    return bgDraft.header || bgDraft.body || '';
+  }
+
+  function updateBgPreview() {
+    const box = $('bgPreview');
+    const img = $('bgPreviewImg');
+    const value = previewValue();
+    if (!value) {
+      box.hidden = true;
+      return;
+    }
+
+    const settings = targetSettings();
+    box.hidden = false;
+    img.style.backgroundImage = `url('${value}')`;
+    img.style.backgroundPosition = `${settings.x}% ${settings.y}%`;
+    img.style.transform = `scale(${settings.zoom})`;
+    img.style.transformOrigin = `${settings.x}% ${settings.y}%`;
+    $('bgZoom').value = settings.zoom;
+    $('bgX').value = settings.x;
+    $('bgY').value = settings.y;
   }
 
   function renderBgOptions() {
@@ -3122,13 +3347,18 @@
     uploadTile.textContent = t('upload');
     uploadTile.addEventListener('click', () => $('spaceBgInput').click());
     wrap.appendChild(uploadTile);
+
+    updateBgPreview();
   }
 
   async function openBgModal() {
     showAuthPanel(false);
-    bgDraft = { header: siteBg.header, body: siteBg.body };
+    bgDraft = normalizeBg(siteBg);
+
+    const same = bgDraft.header === bgDraft.body;
+    const initialTarget = same ? 'both' : (bgDraft.header ? 'header' : (bgDraft.body ? 'body' : 'both'));
     document.querySelectorAll('input[name="bgTarget"]').forEach((el) => {
-      el.checked = el.value === 'both';
+      el.checked = el.value === initialTarget;
     });
     bgSelection = currentTargetValue();
     renderBgOptions();
@@ -3150,9 +3380,15 @@
       await apiJson('/api/site-config', {
         bucketId: B2_CONFIG.bucketId,
         header: bgDraft.header,
-        body: bgDraft.body
+        body: bgDraft.body,
+        headerZoom: bgDraft.headerZoom,
+        headerX: bgDraft.headerX,
+        headerY: bgDraft.headerY,
+        bodyZoom: bgDraft.bodyZoom,
+        bodyX: bgDraft.bodyX,
+        bodyY: bgDraft.bodyY
       });
-      applySiteBackground({ header: bgDraft.header, body: bgDraft.body });
+      applySiteBackground(bgDraft);
       closeBgModal();
       setStatus(t('bgSaved'));
     } catch (error) {
@@ -3190,7 +3426,7 @@
     return `<div class="comment-item">
       ${avatarHtml(item.name)}
       <div class="comment-body">
-        <div class="comment-line"><span class="comment-name">${escapeHtml(item.name)}</span><span class="comment-text">${escapeHtml(item.text)}</span></div>
+        <div class="comment-line"><span class="comment-name">${escapeHtml(item.name)}</span><span class="comment-text">${escapeHtml(item.text)}</span>${item.private ? `<span class="private-tag">${t('privateTag')}</span>` : ''}</div>
         <div class="comment-meta">
           <span>${formatTime(item.time)}</span>
           ${canDelete ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
@@ -3208,7 +3444,7 @@
         try {
           await apiJson('/api/comments', { action: 'delete', file, bucketId: B2_CONFIG.bucketId });
           await loadGuestbook();
-          if (state.detailPost) await loadComments(state.detailPost);
+          if (state.commentPost) await loadComments(state.commentPost);
           await loadCounts();
         } catch (error) {
           alert(error.message);
@@ -3217,11 +3453,38 @@
     });
   }
 
+  function openComments(post) {
+    state.commentPost = post;
+    const context = $('commentContext');
+    const text = contentText(post);
+    context.textContent = `${new Date(post._ts || post.time).toLocaleString(dateLocale())}${text ? ' · ' + text.slice(0, 120) : ''}`;
+    $('commentPrivate').checked = false;
+    $('commentModal').hidden = false;
+    loadComments(post);
+    setTimeout(() => $('commentText').focus(), 200);
+  }
+
+  function closeCommentModal() {
+    $('commentModal').hidden = true;
+    state.commentPost = null;
+  }
+
+  async function openGuestbook() {
+    $('guestbookModal').hidden = false;
+    $('gbPrivate').checked = false;
+    await loadGuestbook();
+    setTimeout(() => $('gbText').focus(), 200);
+  }
+
+  function closeGuestbook() {
+    $('guestbookModal').hidden = true;
+  }
+
   async function loadComments(post) {
     const list = $('commentList');
     list.innerHTML = `<div class="comment-empty">${t('loadingMore')}</div>`;
     try {
-      const res = await fetch(`/api/comments?type=card&postId=${encodeURIComponent(postIdOf(post))}`, { cache: 'no-store' });
+      const res = await fetch(`/api/comments?type=card&postId=${encodeURIComponent(postIdOf(post))}`, { cache: 'no-store', headers: authHeaders(false) });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error((data && data.message) || res.status);
 
@@ -3238,7 +3501,7 @@
 
   async function submitComment(e) {
     e.preventDefault();
-    const post = state.detailPost;
+    const post = state.commentPost;
     if (!post) return;
 
     const text = $('commentText').value.trim();
@@ -3257,6 +3520,7 @@
           postId: postIdOf(post),
           name: $('commentName').value.trim(),
           text,
+          private: $('commentPrivate').checked,
           website: $('commentWebsite').value
         })
       });
@@ -3290,7 +3554,7 @@
     const list = $('gbList');
     list.innerHTML = `<div class="comment-empty">${t('loadingMore')}</div>`;
     try {
-      const res = await fetch('/api/comments?type=guestbook', { cache: 'no-store' });
+      const res = await fetch('/api/comments?type=guestbook', { cache: 'no-store', headers: authHeaders(false) });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error((data && data.message) || res.status);
 
@@ -3299,7 +3563,7 @@
         ? items.map((item) => `<div class="gb-item">
             ${avatarHtml(item.name)}
             <div class="gb-body">
-              <div class="comment-line"><span class="gb-name">${escapeHtml(item.name)}</span><span class="gb-text">${escapeHtml(item.text)}</span></div>
+              <div class="comment-line"><span class="gb-name">${escapeHtml(item.name)}</span><span class="gb-text">${escapeHtml(item.text)}</span>${item.private ? `<span class="private-tag">${t('privateTag')}</span>` : ''}</div>
               <div class="gb-meta">
                 <span>${formatTime(item.time)}</span>
                 ${state.authed ? `<button class="comment-delete" type="button" data-file="${escapeHtml(item.file)}">${t('delete')}</button>` : ''}
@@ -3333,6 +3597,7 @@
           type: 'guestbook',
           name: $('gbName').value.trim(),
           text,
+          private: $('gbPrivate').checked,
           website: $('gbWebsite').value
         })
       });
@@ -3441,10 +3706,17 @@
       if (e.target === $('bgModal')) closeBgModal();
     });
 
-    $('guestbookBtn').addEventListener('click', () => {
-      $('guestbook').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setTimeout(() => $('gbText').focus({ preventScroll: true }), 400);
+    $('guestbookBtn').addEventListener('click', openGuestbook);
+    $('closeGuestbook').addEventListener('click', closeGuestbook);
+    $('guestbookModal').addEventListener('click', (e) => {
+      if (e.target === $('guestbookModal')) closeGuestbook();
     });
+
+    $('closeCommentModal').addEventListener('click', closeCommentModal);
+    $('commentModal').addEventListener('click', (e) => {
+      if (e.target === $('commentModal')) closeCommentModal();
+    });
+
     $('photosBtn').addEventListener('click', openPhotos);
     $('closePhotos').addEventListener('click', closePhotos);
     $('photosModal').addEventListener('click', (e) => {
@@ -3463,6 +3735,10 @@
         renderBgOptions();
       });
     });
+
+    $('bgZoom').addEventListener('input', (e) => setTargetTransform({ zoom: bgNum(e.target.value, 1, 3, 1) }));
+    $('bgX').addEventListener('input', (e) => setTargetTransform({ x: bgNum(e.target.value, 0, 100, 50) }));
+    $('bgY').addEventListener('input', (e) => setTargetTransform({ y: bgNum(e.target.value, 0, 100, 50) }));
     $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 
     $('postBtn').addEventListener('click', openPublish);
@@ -3505,9 +3781,26 @@
         const url = await uploadBackgroundImage(file, 'space');
         if (!state.spaceLibrary.includes(url)) state.spaceLibrary.unshift(url);
         const target = bgTargetValue();
-        if (target === 'header') bgDraft.header = url;
-        else if (target === 'body') bgDraft.body = url;
-        else { bgDraft.header = url; bgDraft.body = url; }
+        if (target === 'header') {
+          bgDraft.header = url;
+          bgDraft.headerZoom = 1;
+          bgDraft.headerX = 50;
+          bgDraft.headerY = 50;
+        } else if (target === 'body') {
+          bgDraft.body = url;
+          bgDraft.bodyZoom = 1;
+          bgDraft.bodyX = 50;
+          bgDraft.bodyY = 50;
+        } else {
+          bgDraft.header = url;
+          bgDraft.headerZoom = 1;
+          bgDraft.headerX = 50;
+          bgDraft.headerY = 50;
+          bgDraft.body = url;
+          bgDraft.bodyZoom = 1;
+          bgDraft.bodyX = 50;
+          bgDraft.bodyY = 50;
+        }
         bgSelection = url;
         renderBgOptions();
         $('bgModal').hidden = false;

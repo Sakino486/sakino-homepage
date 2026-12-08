@@ -139,6 +139,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const type = String((req.query && req.query.type) || 'guestbook');
       const postId = String((req.query && req.query.postId) || '');
+      const authorized = isAuthorized(req);
 
       if (type === 'counts') {
         const [gb, cm] = await Promise.all([
@@ -149,11 +150,18 @@ export default async function handler(req, res) {
         const counts = {};
         for (const file of cm.files || []) {
           const parts = String(file.fileName).split('/');
-          if (parts.length >= 3 && parts[1]) counts[parts[1]] = (counts[parts[1]] || 0) + 1;
+          if (parts.length < 3 || !parts[1]) continue;
+          if (!authorized && parts[2].startsWith('p-')) continue;
+          counts[parts[1]] = (counts[parts[1]] || 0) + 1;
         }
 
+        const guestbookCount = (gb.files || []).filter((file) => {
+          const base = String(file.fileName).split('/').pop() || '';
+          return authorized || !base.startsWith('p-');
+        }).length;
+
         res.setHeader('Cache-Control', 'no-store');
-        return res.status(200).json({ guestbook: (gb.files || []).length, counts });
+        return res.status(200).json({ guestbook: guestbookCount, counts });
       }
 
       let prefix;
@@ -167,7 +175,10 @@ export default async function handler(req, res) {
       }
 
       const listing = await call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix, maxFileCount: MAX_ITEMS });
-      const files = listing.files || [];
+      const files = (listing.files || []).filter((file) => {
+        const base = String(file.fileName).split('/').pop() || '';
+        return authorized || !base.startsWith('p-');
+      });
 
       const downloadUrl = 'https://f005.backblazeb2.com';
       const items = await mapLimit(files, 8, async (file) => {
@@ -179,7 +190,8 @@ export default async function handler(req, res) {
           file: file.fileName,
           name: String(data.name || '').slice(0, MAX_NAME),
           text: String(data.text || '').slice(0, MAX_TEXT),
-          time: data.time || new Date(file.uploadTimestamp).toISOString()
+          time: data.time || new Date(file.uploadTimestamp).toISOString(),
+          private: String(file.fileName).split('/').pop().startsWith('p-')
         };
       });
 
@@ -219,6 +231,7 @@ export default async function handler(req, res) {
       const postId = String(body.postId || '');
       const name = String(body.name || '').trim().slice(0, MAX_NAME) || '匿名';
       const text = String(body.text || '').trim().slice(0, MAX_TEXT);
+      const isPrivate = Boolean(body.private);
 
       if (!text) return res.status(400).json({ error: '内容不能为空' });
       if (type === 'card' && !/^[A-Za-z0-9_-]{1,80}$/.test(postId)) {
@@ -226,11 +239,13 @@ export default async function handler(req, res) {
       }
 
       const stamp = Date.now();
+      const prefix = isPrivate ? 'p-' : '';
+      const baseName = `${prefix}${stamp}-${Math.random().toString(16).slice(2, 8)}.json`;
       const fileName = type === 'guestbook'
-        ? `guestbook/${stamp}-${Math.random().toString(16).slice(2, 8)}.json`
-        : `comments/${postId}/${stamp}-${Math.random().toString(16).slice(2, 8)}.json`;
+        ? `guestbook/${baseName}`
+        : `comments/${postId}/${baseName}`;
 
-      const item = { name, text, time: new Date(stamp).toISOString() };
+      const item = { name, text, time: new Date(stamp).toISOString(), private: isPrivate };
       await uploadJson(apiUrl, authToken, bucketId, fileName, item);
 
       return res.status(200).json({ success: true, item: { ...item, file: fileName } });
