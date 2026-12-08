@@ -140,6 +140,22 @@ export default async function handler(req, res) {
       const type = String((req.query && req.query.type) || 'guestbook');
       const postId = String((req.query && req.query.postId) || '');
 
+      if (type === 'counts') {
+        const [gb, cm] = await Promise.all([
+          call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix: 'guestbook/', maxFileCount: 1000 }),
+          call(apiUrl, authToken, 'b2_list_file_names', { bucketId, prefix: 'comments/', maxFileCount: 1000 })
+        ]);
+
+        const counts = {};
+        for (const file of cm.files || []) {
+          const parts = String(file.fileName).split('/');
+          if (parts.length >= 3 && parts[1]) counts[parts[1]] = (counts[parts[1]] || 0) + 1;
+        }
+
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ guestbook: (gb.files || []).length, counts });
+      }
+
       let prefix;
       if (type === 'guestbook') {
         prefix = 'guestbook/';

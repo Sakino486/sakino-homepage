@@ -857,17 +857,23 @@
     content: "";
     position: fixed;
     inset: 0;
-    background: rgba(244, 246, 248, 0.82);
+    background: rgba(244, 246, 248, 0.55);
     z-index: -1;
     pointer-events: none;
   }
 
-  /* ---------- translate ---------- */
-  .card-translate {
+  /* ---------- translate / card actions ---------- */
+  .card-actions-left {
     position: absolute;
     left: 12px;
     bottom: 10px;
     z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-translate,
+  .card-comment {
     border: none;
     background: none;
     color: inherit;
@@ -880,6 +886,14 @@
     align-items: center;
     gap: 3px;
   }
+  .card-comment svg {
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+  }
+  .card-comment:hover,
   .card-translate:hover { opacity: 0.85; }
   .card-translation {
     position: relative;
@@ -1118,6 +1132,109 @@
   .bg-option.none span { position: static; background: none; color: inherit; padding: 0; }
   .bg-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
 
+  /* ---------- space actions ---------- */
+  .space-actions {
+    max-width: 1120px;
+    margin: 20px auto 0;
+    padding: 0 20px;
+    display: flex;
+    justify-content: center;
+    gap: 34px;
+  }
+  .space-action {
+    position: relative;
+    border: none;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+    opacity: 0.85;
+  }
+  .space-action:hover { opacity: 1; }
+  .space-action[hidden] { display: none; }
+  .space-action .icon-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(31, 41, 51, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s;
+  }
+  .space-action:hover .icon-circle { transform: translateY(-2px); }
+  .space-action svg {
+    width: 21px;
+    height: 21px;
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .space-action em {
+    position: absolute;
+    top: -4px;
+    right: 6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e05b5b;
+    color: #fff;
+    font-size: 10px;
+    font-style: normal;
+    line-height: 18px;
+    text-align: center;
+  }
+  .space-action em[hidden] { display: none; }
+
+  /* ---------- photos ---------- */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .photo-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #eef1f4;
+    aspect-ratio: 1 / 1;
+  }
+  .photo-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-item a {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    background: rgba(15, 23, 42, 0.62);
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    text-decoration: none;
+  }
+
+  /* ---------- visits ---------- */
+  .visit-list { display: grid; gap: 0; max-height: 62vh; overflow-y: auto; font-size: 13px; }
+  .visit-item { display: flex; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  .visit-time { min-width: 132px; color: var(--muted); flex: 0 0 132px; }
+  .visit-main { flex: 1; min-width: 0; }
+  .visit-ua {
+    color: var(--muted);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
   @media (max-width: 560px) {
     .post-grid { grid-template-columns: 1fr; }
     .site-header { padding: 52px 16px 34px; }
@@ -1139,6 +1256,28 @@
     <h1>Sakino's Space</h1>
     <p id="status">正在加载...</p>
   </header>
+
+  <nav class="space-actions" aria-label="space actions">
+    <button class="space-action" id="guestbookBtn" type="button">
+      <span class="icon-circle">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.6a8.2 8.2 0 0 1-1.1-4.4A8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"></path></svg>
+      </span>
+      <span id="gbBtnLabel">留言</span>
+      <em id="gbBadge" hidden>0</em>
+    </button>
+    <button class="space-action" id="photosBtn" type="button" hidden>
+      <span class="icon-circle">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8.5" cy="10" r="1.4"></circle><path d="M21 16l-5.5-5-6 6"></path></svg>
+      </span>
+      <span id="photosLabel">照片</span>
+    </button>
+    <button class="space-action" id="visitsBtn" type="button" hidden>
+      <span class="icon-circle">
+        <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v4h4"></path><path d="M10 12h5M10 16h5"></path></svg>
+      </span>
+      <span id="visitsLabel">日志</span>
+    </button>
+  </nav>
 
   <main>
     <div class="post-grid" id="postGrid"></div>
@@ -1281,6 +1420,30 @@
     </div>
   </div>
 
+  <div class="modal" id="photosModal" hidden>
+    <div class="modal-card" style="width:min(920px,100%)">
+      <div class="modal-head">
+        <h2 id="photosTitle">照片</h2>
+        <button class="icon-btn" id="closePhotos">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="photo-grid" id="photoGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="visitsModal" hidden>
+    <div class="modal-card" style="width:min(760px,100%)">
+      <div class="modal-head">
+        <h2 id="visitsTitle">访问日志</h2>
+        <button class="icon-btn" id="closeVisits">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="visit-list" id="visitList"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox" id="lightbox" hidden>
     <button class="lb-close" id="lbClose">✕</button>
     <button class="lb-nav prev" id="lbPrev" hidden>‹</button>
@@ -1348,7 +1511,11 @@
     publishBackground: '',
     publishBackgroundImage: '',
     lightbox: { post: null, index: 0 },
-    detailPost: null
+    detailPost: null,
+    commentCounts: {},
+    guestbookCount: 0,
+    spaceLibrary: [],
+    cardLibrary: []
   };
 
   let loadGeneration = 0;
@@ -1416,7 +1583,15 @@
       upload: 'アップロード',
       uploading: 'アップロード中...',
       uploadFailed: 'アップロードできませんでした',
-      customBg: 'カスタム'
+      customBg: 'カスタム',
+      navGuestbook: '伝言',
+      navPhotos: '写真',
+      navVisits: 'ログ',
+      photosTitle: '写真',
+      visitsTitle: 'アクセスログ',
+      download: 'ダウンロード',
+      photosEmpty: 'まだ写真がありません',
+      visitsEmpty: 'まだ記録がありません'
     },
     zh: {
       locale: 'zh-CN',
@@ -1479,7 +1654,15 @@
       upload: '上传',
       uploading: '上传中...',
       uploadFailed: '上传失败',
-      customBg: '自定义'
+      customBg: '自定义',
+      navGuestbook: '留言',
+      navPhotos: '照片',
+      navVisits: '日志',
+      photosTitle: '照片',
+      visitsTitle: '访问日志',
+      download: '下载',
+      photosEmpty: '还没有照片',
+      visitsEmpty: '还没有访问记录'
     },
     en: {
       locale: 'en-US',
@@ -1542,7 +1725,15 @@
       upload: 'Upload',
       uploading: 'Uploading...',
       uploadFailed: 'Upload failed',
-      customBg: 'Custom'
+      customBg: 'Custom',
+      navGuestbook: 'Guestbook',
+      navPhotos: 'Photos',
+      navVisits: 'Logs',
+      photosTitle: 'Photos',
+      visitsTitle: 'Visit log',
+      download: 'Download',
+      photosEmpty: 'No photos yet',
+      visitsEmpty: 'No visits yet'
     }
   };
 
@@ -1600,6 +1791,12 @@
     $('bgTargetBoth').textContent = t('bgBoth');
     $('bgTargetHeader').textContent = t('bgHeader');
     $('bgTargetBody').textContent = t('bgBody');
+
+    $('gbBtnLabel').textContent = t('navGuestbook');
+    $('photosLabel').textContent = t('navPhotos');
+    $('visitsLabel').textContent = t('navVisits');
+    $('photosTitle').textContent = t('photosTitle');
+    $('visitsTitle').textContent = t('visitsTitle');
     $('cancelBg').textContent = t('bgCancel');
     $('saveBg').textContent = t('bgApply');
 
@@ -1642,6 +1839,33 @@
     $('authLoggedView').hidden = !state.authed;
     $('adminToggle').classList.toggle('authed', state.authed);
     $('adminLabel').textContent = state.authed ? t('adminLogged') : t('adminEntry');
+    $('photosBtn').hidden = !state.authed;
+    $('visitsBtn').hidden = !state.authed;
+    updateGuestbookBadge();
+  }
+
+  function updateGuestbookBadge() {
+    const badge = $('gbBadge');
+    const count = state.guestbookCount || 0;
+    if (state.authed && count > 0) {
+      badge.textContent = String(count);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  async function loadCounts() {
+    try {
+      const res = await fetch('/api/comments?type=counts', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      state.commentCounts = data.counts || {};
+      state.guestbookCount = data.guestbook || 0;
+      updateGuestbookBadge();
+    } catch (error) {
+      console.warn('评论数量加载失败', error);
+    }
   }
 
   function showAuthPanel(show) {
@@ -1738,6 +1962,8 @@
     state.rendered = 0;
     setStatus(t('statusLoading'));
 
+    const countsPromise = loadCounts();
+
     try {
       const prefixes = ['metadata/'];
       if (state.authed) prefixes.push('metadata-private/');
@@ -1767,6 +1993,8 @@
         setStatus(t('statusEmpty'));
         return;
       }
+
+      await countsPromise;
 
       await renderNextPage(gen);
     } catch (error) {
@@ -1848,6 +2076,9 @@
 
     const hasText = contentText(post).length > 0;
     const trId = 'tr-' + String(post._fileName || Date.now()).replace(/[^a-zA-Z0-9]/g, '-');
+    const postId = postIdOf(post);
+    const commentCount = state.commentCounts[postId] || 0;
+    card.dataset.postId = postId;
 
     card.innerHTML = `
       ${bgHtml}
@@ -1858,11 +2089,17 @@
       ${hasText ? `<div class="card-translation" id="${trId}" hidden></div>` : ''}
       ${mediaHtml}
       ${flags ? `<div class="card-flags">${flags}</div>` : ''}
-      ${hasText ? `<button class="card-translate" type="button" data-target="${trId}">${t('translate')}</button>` : ''}
+      <div class="card-actions-left">
+        ${hasText ? `<button class="card-translate" type="button" data-target="${trId}">${t('translate')}</button>` : ''}
+        <button class="card-comment" type="button" aria-label="${t('commentsTitle')}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.6a8.2 8.2 0 0 1-1.1-4.4A8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"></path></svg>
+          <span class="card-comment-count">${commentCount > 0 ? commentCount : ''}</span>
+        </button>
+      </div>
     `;
 
     card.addEventListener('click', (e) => {
-      if (e.target.closest('a') || e.target.closest('.card-translate')) return;
+      if (e.target.closest('a') || e.target.closest('.card-translate') || e.target.closest('.card-comment')) return;
       openDetail(post);
     });
 
@@ -1871,6 +2108,14 @@
       trBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleTranslation(post, document.getElementById(trId), trBtn);
+      });
+    }
+
+    const commentBtn = card.querySelector('.card-comment');
+    if (commentBtn) {
+      commentBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDetail(post, true);
       });
     }
 
@@ -1910,7 +2155,7 @@
     return buildDetailMediaItem(post, media, index);
   }
 
-  function openDetail(post) {
+  function openDetail(post, scrollToComments = false) {
     const view = $('detailView');
     view.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -1962,6 +2207,12 @@
     loadComments(post);
 
     view.scrollTop = 0;
+    if (scrollToComments) {
+      setTimeout(() => {
+        $('detailComments').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        $('commentText').focus({ preventScroll: true });
+      }, 250);
+    }
   }
 
   async function toggleDetailTranslation() {
@@ -2246,6 +2497,29 @@
     const upload = new File([blob], 'background.jpg', { type: 'image/jpeg' });
     await uploadSmall(upload, name);
     return `${B2_CONFIG.downloadUrl}/file/${B2_CONFIG.bucketName}/${name}`;
+  }
+
+  async function loadSpaceLibrary() {
+    try {
+      const res = await fetch('/api/backgrounds?type=space', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      state.spaceLibrary = (data.items || []).map((item) => item.url);
+    } catch (error) {
+      console.warn('背景列表加载失败', error);
+    }
+  }
+
+  async function loadCardLibrary() {
+    try {
+      const res = await fetch('/api/backgrounds?type=card', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      state.cardLibrary = (data.items || []).map((item) => item.url);
+      for (const url of state.cardLibrary) addImageSwatch(url, false);
+    } catch (error) {
+      console.warn('卡片背景列表加载失败', error);
+    }
   }
 
   function addImageSwatch(url, select) {
@@ -2826,7 +3100,7 @@
     const current = currentTargetValue();
 
     const options = [...BG_PRESETS];
-    for (const value of [bgDraft.header, bgDraft.body]) {
+    for (const value of [...state.spaceLibrary, bgDraft.header, bgDraft.body]) {
       if (value && !options.some((item) => item.value === value)) {
         options.push({ value, key: 'customBg', image: value });
       }
@@ -2850,7 +3124,7 @@
     wrap.appendChild(uploadTile);
   }
 
-  function openBgModal() {
+  async function openBgModal() {
     showAuthPanel(false);
     bgDraft = { header: siteBg.header, body: siteBg.body };
     document.querySelectorAll('input[name="bgTarget"]').forEach((el) => {
@@ -2859,6 +3133,10 @@
     bgSelection = currentTargetValue();
     renderBgOptions();
     $('bgModal').hidden = false;
+
+    await loadSpaceLibrary();
+    bgSelection = currentTargetValue();
+    renderBgOptions();
   }
 
   function closeBgModal() {
@@ -2931,6 +3209,7 @@
           await apiJson('/api/comments', { action: 'delete', file, bucketId: B2_CONFIG.bucketId });
           await loadGuestbook();
           if (state.detailPost) await loadComments(state.detailPost);
+          await loadCounts();
         } catch (error) {
           alert(error.message);
         }
@@ -2986,12 +3265,25 @@
 
       $('commentText').value = '';
       await loadComments(post);
+
+      const postId = postIdOf(post);
+      state.commentCounts[postId] = (state.commentCounts[postId] || 0) + 1;
+      updateCardCommentCount(postId);
     } catch (error) {
       alert(t('commentFailed') + '：' + error.message);
     } finally {
       btn.disabled = false;
       btn.textContent = t('send');
     }
+  }
+
+  function updateCardCommentCount(postId) {
+    const card = document.querySelector(`.card[data-post-id="${postId}"]`);
+    if (!card) return;
+    const el = card.querySelector('.card-comment-count');
+    if (!el) return;
+    const count = state.commentCounts[postId] || 0;
+    el.textContent = count > 0 ? String(count) : '';
   }
 
   async function loadGuestbook() {
@@ -3050,11 +3342,86 @@
       $('gbText').value = '';
       status.textContent = t('gbSent');
       await loadGuestbook();
+      await loadCounts();
     } catch (error) {
       status.textContent = t('gbFailed');
     } finally {
       btn.disabled = false;
       btn.textContent = t('send');
+    }
+  }
+
+  // ================= 照片 / 访问日志 =================
+  async function openPhotos() {
+    $('photosModal').hidden = false;
+    const grid = $('photoGrid');
+    grid.innerHTML = `<div class="comment-empty">${t('loadingMore')}</div>`;
+    try {
+      const res = await fetch('/api/backgrounds?type=uploads', { cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      const items = (data && data.items) || [];
+      if (!items.length) {
+        grid.innerHTML = `<div class="comment-empty">${t('photosEmpty')}</div>`;
+        return;
+      }
+      grid.innerHTML = items.map((item) => `
+        <div class="photo-item">
+          <img src="${item.thumbUrl || item.url}" alt="" loading="lazy">
+          <a href="${item.url}" target="_blank" rel="noopener">${t('download')}</a>
+        </div>`).join('');
+    } catch (error) {
+      grid.innerHTML = `<div class="comment-empty">${t('photosEmpty')}</div>`;
+    }
+  }
+
+  function closePhotos() {
+    $('photosModal').hidden = true;
+  }
+
+  async function openVisits() {
+    $('visitsModal').hidden = false;
+    const list = $('visitList');
+    list.innerHTML = `<div class="comment-empty">${t('loadingMore')}</div>`;
+    try {
+      const res = await fetch('/api/visits', { cache: 'no-store', headers: authHeaders(false) });
+      const data = await res.json().catch(() => null);
+      const items = (data && data.items) || [];
+      if (!items.length) {
+        list.innerHTML = `<div class="comment-empty">${t('visitsEmpty')}</div>`;
+        return;
+      }
+      list.innerHTML = items.map((item) => `
+        <div class="visit-item">
+          <div class="visit-time">${new Date(item.time).toLocaleString(dateLocale())}</div>
+          <div class="visit-main">
+            <div>${escapeHtml(item.path || '/')} · ${escapeHtml(item.lang || '')}</div>
+            <div class="visit-ua">${escapeHtml(item.ua || '')}</div>
+          </div>
+        </div>`).join('');
+    } catch (error) {
+      list.innerHTML = `<div class="comment-empty">${t('visitsEmpty')}</div>`;
+    }
+  }
+
+  function closeVisits() {
+    $('visitsModal').hidden = true;
+  }
+
+  async function recordVisit() {
+    if (sessionStorage.getItem('visit_logged') === '1') return;
+    sessionStorage.setItem('visit_logged', '1');
+    try {
+      await fetch('/api/visits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: location.pathname + location.search,
+          lang: UI_LANG,
+          ref: document.referrer || ''
+        })
+      });
+    } catch (error) {
+      console.warn('访问记录失败', error);
     }
   }
 
@@ -3072,6 +3439,21 @@
     $('saveBg').addEventListener('click', saveBg);
     $('bgModal').addEventListener('click', (e) => {
       if (e.target === $('bgModal')) closeBgModal();
+    });
+
+    $('guestbookBtn').addEventListener('click', () => {
+      $('guestbook').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => $('gbText').focus({ preventScroll: true }), 400);
+    });
+    $('photosBtn').addEventListener('click', openPhotos);
+    $('closePhotos').addEventListener('click', closePhotos);
+    $('photosModal').addEventListener('click', (e) => {
+      if (e.target === $('photosModal')) closePhotos();
+    });
+    $('visitsBtn').addEventListener('click', openVisits);
+    $('closeVisits').addEventListener('click', closeVisits);
+    $('visitsModal').addEventListener('click', (e) => {
+      if (e.target === $('visitsModal')) closeVisits();
     });
 
     document.querySelectorAll('input[name="bgTarget"]').forEach((el) => {
@@ -3104,6 +3486,7 @@
       try {
         setStatus(t('uploading'));
         const url = await uploadBackgroundImage(file, 'card');
+        if (!state.cardLibrary.includes(url)) state.cardLibrary.push(url);
         addImageSwatch(url, true);
         setStatus(t('statusLoaded', { n: state.posts.length }));
       } catch (error) {
@@ -3120,6 +3503,7 @@
       try {
         setStatus(t('uploading'));
         const url = await uploadBackgroundImage(file, 'space');
+        if (!state.spaceLibrary.includes(url)) state.spaceLibrary.unshift(url);
         const target = bgTargetValue();
         if (target === 'header') bgDraft.header = url;
         else if (target === 'body') bgDraft.body = url;
@@ -3195,8 +3579,10 @@
     refreshAuthUi();
     applyLanguage();
     loadSiteBackground();
+    loadCardLibrary();
     loadGuestbook();
     loadPosts();
+    recordVisit();
   });
 </script>
 </body>
