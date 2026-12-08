@@ -33,7 +33,7 @@
     background: linear-gradient(270deg, #74ebd5, #9face6);
     color: #fff;
     text-align: center;
-    padding: 64px 20px 44px;
+    padding: 64px 20px 104px;
     position: relative;
     overflow: hidden;
   }
@@ -63,7 +63,7 @@
   main {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 28px 20px 120px;
+    padding: 28px 20px 64px;
   }
   .post-grid {
     display: grid;
@@ -1225,12 +1225,17 @@
 
   /* ---------- space actions ---------- */
   .space-actions {
-    max-width: 1120px;
-    margin: 20px auto 0;
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    width: min(1120px, 100%);
+    margin: 0;
     padding: 0 20px;
     display: flex;
     justify-content: flex-start;
-    gap: 34px;
+    gap: 22px;
+    z-index: 2;
   }
   .space-action {
     position: relative;
@@ -1286,6 +1291,24 @@
   }
   .space-action em[hidden] { display: none; }
 
+  .site-header .space-action {
+    color: #fff;
+    font-size: 11px;
+    gap: 5px;
+    opacity: 0.92;
+    text-shadow: 0 1px 5px rgba(15, 23, 42, 0.4);
+  }
+  .site-header .space-action .icon-circle {
+    width: 40px;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    box-shadow: none;
+    backdrop-filter: blur(4px);
+  }
+  .site-header .space-action svg { width: 18px; height: 18px; stroke: #fff; }
+  .site-header .space-action:hover .icon-circle { background: rgba(255, 255, 255, 0.34); }
+
   /* ---------- photos ---------- */
   .photo-grid {
     display: grid;
@@ -1328,7 +1351,10 @@
 
   @media (max-width: 560px) {
     .post-grid { grid-template-columns: 1fr; }
-    .site-header { padding: 52px 16px 34px; }
+    .site-header { padding: 52px 16px 96px; }
+    main { padding: 22px 16px calc(44px + env(safe-area-inset-bottom)); }
+    .space-actions { gap: 18px; bottom: 12px; padding: 0 16px; }
+    .site-header .space-action .icon-circle { width: 36px; height: 36px; }
     .admin-entry { top: 12px; right: 12px; padding: 6px 11px; font-size: 12px; }
     .modal-body { padding: 16px; }
     .modal-head, .modal-foot { padding-left: 16px; padding-right: 16px; }
@@ -1348,29 +1374,29 @@
     </button>
     <h1>Sakino's Space</h1>
     <p id="status">正在加载...</p>
-  </header>
 
-  <nav class="space-actions" aria-label="space actions">
-    <button class="space-action" id="guestbookBtn" type="button">
-      <span class="icon-circle">
-        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.6a8.2 8.2 0 0 1-1.1-4.4A8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"></path></svg>
-      </span>
-      <span id="gbBtnLabel">留言</span>
-      <em id="gbBadge" hidden>0</em>
-    </button>
-    <button class="space-action" id="photosBtn" type="button" hidden>
-      <span class="icon-circle">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8.5" cy="10" r="1.4"></circle><path d="M21 16l-5.5-5-6 6"></path></svg>
-      </span>
-      <span id="photosLabel">照片</span>
-    </button>
-    <button class="space-action" id="visitsBtn" type="button" hidden>
-      <span class="icon-circle">
-        <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v4h4"></path><path d="M10 12h5M10 16h5"></path></svg>
-      </span>
-      <span id="visitsLabel">日志</span>
-    </button>
-  </nav>
+    <nav class="space-actions" aria-label="space actions">
+      <button class="space-action" id="guestbookBtn" type="button">
+        <span class="icon-circle">
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.6a8.2 8.2 0 0 1-1.1-4.4A8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"></path></svg>
+        </span>
+        <span id="gbBtnLabel">留言</span>
+        <em id="gbBadge" hidden>0</em>
+      </button>
+      <button class="space-action" id="photosBtn" type="button" hidden>
+        <span class="icon-circle">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8.5" cy="10" r="1.4"></circle><path d="M21 16l-5.5-5-6 6"></path></svg>
+        </span>
+        <span id="photosLabel">照片</span>
+      </button>
+      <button class="space-action" id="visitsBtn" type="button" hidden>
+        <span class="icon-circle">
+          <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"></path><path d="M14 3v4h4"></path><path d="M10 12h5M10 16h5"></path></svg>
+        </span>
+        <span id="visitsLabel">日志</span>
+      </button>
+    </nav>
+  </header>
 
   <main>
     <div class="post-grid" id="postGrid"></div>
@@ -1694,7 +1720,7 @@
       bgFlower: '花畑',
       bgApply: '適用',
       bgCancel: 'キャンセル',
-      bgHint: '背景はすべての訪問者に反映されます。',
+      bgHint: '背景はすべての訪問者に反映されます。アップロードした画像はクラウドに保存され、後で再利用できます。',
       bgBoth: '両方',
       bgHeader: '上部のみ',
       bgBody: 'コンテンツのみ',
@@ -1770,7 +1796,7 @@
       bgFlower: '花田',
       bgApply: '应用',
       bgCancel: '取消',
-      bgHint: '背景对所有访客生效，图片会自动压缩后加载。',
+      bgHint: '背景对所有访客生效，上传过的图片会保存在云端，之后可以继续选用。',
       bgBoth: '两部分一起',
       bgHeader: '仅顶部',
       bgBody: '仅内容区',
@@ -1846,7 +1872,7 @@
       bgFlower: 'Flower field',
       bgApply: 'Apply',
       bgCancel: 'Cancel',
-      bgHint: 'Applies to all visitors. Images are compressed automatically.',
+      bgHint: 'Applies to all visitors. Uploaded images are kept in the cloud for later use.',
       bgBoth: 'Both',
       bgHeader: 'Header only',
       bgBody: 'Content only',
@@ -2629,27 +2655,57 @@
     return `${B2_CONFIG.downloadUrl}/file/${B2_CONFIG.bucketName}/${name}`;
   }
 
+  function readLibraryCache(type) {
+    try {
+      const raw = localStorage.getItem(`bg_library_${type}_v1`);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.filter((value) => typeof value === 'string') : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function saveLibraryCache(type, urls) {
+    try {
+      localStorage.setItem(`bg_library_${type}_v1`, JSON.stringify(urls.slice(0, 80)));
+    } catch (error) {
+      console.warn('背景缓存失败', error);
+    }
+  }
+
+  function mergeLibrary(...lists) {
+    return [...new Set(lists.flat().filter(Boolean))];
+  }
+
   async function loadSpaceLibrary() {
+    const cached = readLibraryCache('space');
     try {
       const res = await fetch('/api/backgrounds?type=space', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      state.spaceLibrary = (data.items || []).map((item) => item.url);
+      const server = (data.items || []).map((item) => item.url);
+      state.spaceLibrary = mergeLibrary(server, cached, siteBg.header, siteBg.body);
+      saveLibraryCache('space', state.spaceLibrary);
     } catch (error) {
-      console.warn('背景列表加载失败', error);
+      console.warn('背景列表加载失败，使用本地缓存', error);
+      state.spaceLibrary = mergeLibrary(cached, siteBg.header, siteBg.body);
     }
   }
 
   async function loadCardLibrary() {
+    const cached = readLibraryCache('card');
     try {
       const res = await fetch('/api/backgrounds?type=card', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      state.cardLibrary = (data.items || []).map((item) => item.url);
-      for (const url of state.cardLibrary) addImageSwatch(url, false);
+      const server = (data.items || []).map((item) => item.url);
+      state.cardLibrary = mergeLibrary(server, cached);
+      saveLibraryCache('card', state.cardLibrary);
     } catch (error) {
-      console.warn('卡片背景列表加载失败', error);
+      console.warn('卡片背景列表加载失败，使用本地缓存', error);
+      state.cardLibrary = mergeLibrary(cached);
     }
+    for (const url of state.cardLibrary) addImageSwatch(url, false);
   }
 
   function addImageSwatch(url, select) {
@@ -3763,6 +3819,7 @@
         setStatus(t('uploading'));
         const url = await uploadBackgroundImage(file, 'card');
         if (!state.cardLibrary.includes(url)) state.cardLibrary.push(url);
+        saveLibraryCache('card', state.cardLibrary);
         addImageSwatch(url, true);
         setStatus(t('statusLoaded', { n: state.posts.length }));
       } catch (error) {
@@ -3780,6 +3837,7 @@
         setStatus(t('uploading'));
         const url = await uploadBackgroundImage(file, 'space');
         if (!state.spaceLibrary.includes(url)) state.spaceLibrary.unshift(url);
+        saveLibraryCache('space', state.spaceLibrary);
         const target = bgTargetValue();
         if (target === 'header') {
           bgDraft.header = url;
