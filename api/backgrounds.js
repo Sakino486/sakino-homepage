@@ -90,7 +90,9 @@ export default async function handler(req, res) {
 
     const bucketId = cleanEnv(body.bucketId) || '56fa12372214408991760c18';
     const name = String(body.name || '');
-    if (!/^backgrounds\/(space|card)-[A-Za-z0-9_-]+\.jpg$/.test(name)) {
+    const valid = /^backgrounds\/(space|card)-[A-Za-z0-9._-]+\.jpg$/.test(name)
+      || /^backgrounds\/video-(space|card)-[A-Za-z0-9._-]+\.(mp4|webm|mov)$/i.test(name);
+    if (!valid) {
       return res.status(400).json({ error: '文件名不合法' });
     }
 
@@ -141,11 +143,12 @@ export default async function handler(req, res) {
 
     const files = await list(apiUrl, authToken, bucketId, 'backgrounds/');
     const items = files
-      .filter((f) => f.fileName.includes(`/${type}-`))
+      .filter((f) => new RegExp(`/(video-)?${type}-`).test(f.fileName))
       .sort((a, b) => b.uploadTimestamp - a.uploadTimestamp)
       .map((f) => ({
         url: publicUrl(downloadUrl, bucketName, f.fileName),
         name: f.fileName.split('/').pop(),
+        type: /\.(mp4|webm|mov)$/i.test(f.fileName) ? 'video' : 'image',
         size: f.contentLength,
         time: new Date(f.uploadTimestamp).toISOString()
       }));
