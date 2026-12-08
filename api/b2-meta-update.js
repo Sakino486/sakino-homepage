@@ -19,6 +19,12 @@ function fail(code, message, status = 400) {
   return err;
 }
 
+function clampNum(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 function isAuthorized(req) {
   const token = req.headers && req.headers['x-gallery-token'];
   if (token) return verifyToken(token);
@@ -178,6 +184,9 @@ export default async function handler(req, res) {
           || /^https:\/\/f005\.backblazeb2\.com\/file\/sakino-personal\/backgrounds\/[A-Za-z0-9._-]+$/.test(v);
         return ok ? v : '';
       })(),
+      backgroundZoom: clampNum(post.backgroundZoom, 1, 3, 1),
+      backgroundX: clampNum(post.backgroundX, 0, 100, 50),
+      backgroundY: clampNum(post.backgroundY, 0, 100, 50),
       font: String(post.font || '').slice(0, 80),
       textColor: String(post.textColor || '').slice(0, 32),
       private: Boolean(post.private),

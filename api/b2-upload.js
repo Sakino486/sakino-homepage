@@ -146,6 +146,12 @@ function safeImagePath(value) {
   return v;
 }
 
+function clampNum(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
   if (typeof req.body === 'string') return JSON.parse(req.body);
@@ -222,6 +228,9 @@ export default async function handler(req, res) {
       content,
       background: String(body.background || '').slice(0, 500),
       backgroundImage: safeImagePath(body.backgroundImage),
+      backgroundZoom: clampNum(body.backgroundZoom, 1, 3, 1),
+      backgroundX: clampNum(body.backgroundX, 0, 100, 50),
+      backgroundY: clampNum(body.backgroundY, 0, 100, 50),
       font: String(body.font || '').slice(0, 80),
       textColor: String(body.textColor || '').slice(0, 32),
       private: isPrivate,

@@ -562,6 +562,8 @@
   .swatch:hover { transform: scale(1.1); }
   .swatch.selected { box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px #fff; }
   .bg-picker { display: grid; gap: 8px; margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+  .card-bg-controls { margin: 0 0 14px; }
+  .card-bg-controls[hidden] { display: none; }
   .bg-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .bg-label { width: 34px; flex: 0 0 34px; }
   .swatch.img {
@@ -1632,6 +1634,14 @@
           <div class="bg-row"><span class="bg-label">图片</span><div class="swatches" id="imageSwatches"></div></div>
         </div>
 
+        <div class="card-bg-controls" id="cardBgControls" hidden>
+          <div class="bg-controls">
+            <label><span>放大</span><input type="range" id="cardBgZoom" min="1" max="3" step="0.05" value="1"></label>
+            <label><span>左右</span><input type="range" id="cardBgX" min="0" max="100" step="1" value="50"></label>
+            <label><span>上下</span><input type="range" id="cardBgY" min="0" max="100" step="1" value="50"></label>
+          </div>
+        </div>
+
         <div class="editor-wrap" id="editorWrap">
           <div class="editor-bg" id="editorBg"></div>
           <div class="editor" id="editor" contenteditable="true" data-placeholder="写点什么..."></div>
@@ -1826,6 +1836,9 @@
     publishFiles: [],
     publishBackground: '',
     publishBackgroundImage: '',
+    publishBackgroundZoom: 1,
+    publishBackgroundX: 50,
+    publishBackgroundY: 50,
     lightbox: { post: null, index: 0 },
     detailPost: null,
     commentPost: null,
@@ -2535,8 +2548,13 @@
       mediaCount ? `<span class="flag-count">${t('count', { n: mediaCount })}</span>` : ''
     ].filter(Boolean).join('');
 
+    const bgZoom = Math.min(3, Math.max(1, Number(post.backgroundZoom) || 1));
+    const bgX = Math.min(100, Math.max(0, Number(post.backgroundX)));
+    const bgY = Math.min(100, Math.max(0, Number(post.backgroundY)));
+    const bgPosX = Number.isFinite(bgX) ? bgX : 50;
+    const bgPosY = Number.isFinite(bgY) ? bgY : 50;
     const bgHtml = post.backgroundImage
-      ? `<div class="card-bg" style="background-image:url('${post.backgroundImage}')"></div>`
+      ? `<div class="card-bg" style="background-image:url('${post.backgroundImage}');background-position:${bgPosX}% ${bgPosY}%;transform:scale(${bgZoom});transform-origin:${bgPosX}% ${bgPosY}%"></div>`
       : '';
 
     const hasText = contentText(post).length > 0;
@@ -2636,7 +2654,15 @@
 
     const bg = $('detailBg');
     if (post.backgroundImage) {
+      const zoom = Math.min(3, Math.max(1, Number(post.backgroundZoom) || 1));
+      const bx = Math.min(100, Math.max(0, Number(post.backgroundX)));
+      const by = Math.min(100, Math.max(0, Number(post.backgroundY)));
+      const px = Number.isFinite(bx) ? bx : 50;
+      const py = Number.isFinite(by) ? by : 50;
       bg.style.backgroundImage = `url('${post.backgroundImage}')`;
+      bg.style.backgroundPosition = `${px}% ${py}%`;
+      bg.style.transform = `scale(${zoom})`;
+      bg.style.transformOrigin = `${px}% ${py}%`;
       bg.classList.add('show');
     } else {
       bg.classList.remove('show');
@@ -2940,16 +2966,42 @@
     updateBgSelection();
   }
 
+  function applyEditorBackground() {
+    const bg = $('editorBg');
+    if (!state.publishBackgroundImage) return;
+    bg.style.backgroundImage = `url('${state.publishBackgroundImage}')`;
+    bg.style.backgroundPosition = `${state.publishBackgroundX}% ${state.publishBackgroundY}%`;
+    bg.style.transform = `scale(${state.publishBackgroundZoom})`;
+    bg.style.transformOrigin = `${state.publishBackgroundX}% ${state.publishBackgroundY}%`;
+  }
+
+  function updateEditorBgControls() {
+    const show = Boolean(state.publishBackgroundImage);
+    $('cardBgControls').hidden = !show;
+    if (!show) return;
+    $('cardBgZoom').value = state.publishBackgroundZoom;
+    $('cardBgX').value = state.publishBackgroundX;
+    $('cardBgY').value = state.publishBackgroundY;
+  }
+
   function setImageBackground(value) {
+    const changed = state.publishBackgroundImage !== value;
     state.publishBackgroundImage = value;
+    if (changed) {
+      state.publishBackgroundZoom = 1;
+      state.publishBackgroundX = 50;
+      state.publishBackgroundY = 50;
+    }
+
     const bg = $('editorBg');
     if (value) {
-      bg.style.backgroundImage = `url('${value}')`;
+      applyEditorBackground();
       bg.classList.add('show');
     } else {
       bg.classList.remove('show');
       setTimeout(() => { if (!state.publishBackgroundImage) bg.style.backgroundImage = ''; }, 400);
     }
+    updateEditorBgControls();
     updateBgSelection();
   }
 
@@ -3083,9 +3135,14 @@
     state.publishFiles = [];
     state.publishBackground = '#ffffff';
     state.publishBackgroundImage = '';
+    state.publishBackgroundZoom = 1;
+    state.publishBackgroundX = 50;
+    state.publishBackgroundY = 50;
     $('editorWrap').style.background = '#ffffff';
     $('editorBg').classList.remove('show');
     $('editorBg').style.backgroundImage = '';
+    $('editorBg').style.transform = '';
+    $('cardBgControls').hidden = true;
     updateBgSelection();
     setTimeout(() => $('editor').focus(), 50);
   }
@@ -3115,11 +3172,22 @@
   }
 
   async function addFiles(fileList) {
-    for (const file of Array.from(fileList)) {
-      if (file.size > MAX_FILE_BYTES) {
-        alert(`「${file.name}」超过 5GB 上限，无法上传。`);
+    for (const original of Array.from(fileList)) {
+      if (original.size > MAX_FILE_BYTES) {
+        alert(`「${original.name}」超过 5GB 上限，无法上传。`);
         continue;
       }
+
+      let file = original;
+      if (isRawFile(original)) {
+        const preview = await extractEmbeddedJpeg(original);
+        if (!preview) {
+          alert(`「${original.name}」是 RAW 格式，浏览器无法直接显示，也没有提取到内嵌预览图。请先导出为 JPG 再上传。`);
+          continue;
+        }
+        file = new File([preview], original.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+      }
+
       const entry = { file, previewUrl: null };
       state.publishFiles.push(entry);
       const row = filePreview(entry);
@@ -3135,6 +3203,38 @@
         const img = row.querySelector('.file-thumb');
         if (img) img.src = entry.previewUrl;
       });
+    }
+  }
+
+  const RAW_EXTENSIONS = /\.(cr2|cr3|nef|arw|dng|raf|rw2|orf|srw|pef|raw)$/i;
+
+  function isRawFile(file) {
+    return RAW_EXTENSIONS.test(String(file.name || ''));
+  }
+
+  async function extractEmbeddedJpeg(file) {
+    try {
+      const buffer = new Uint8Array(await file.arrayBuffer());
+      let best = null;
+
+      for (let i = 0; i < buffer.length - 3; i += 1) {
+        if (buffer[i] !== 0xFF || buffer[i + 1] !== 0xD8 || buffer[i + 2] !== 0xFF) continue;
+        let end = i + 2;
+        while (end < buffer.length - 1 && !(buffer[end] === 0xFF && buffer[end + 1] === 0xD9)) end += 1;
+        if (end >= buffer.length - 1) break;
+        const length = end + 2 - i;
+        if (!best || length > best.length) best = { start: i, length };
+        i = end + 1;
+      }
+
+      if (!best || best.length < 4096) return null;
+      const blob = new Blob([buffer.slice(best.start, best.start + best.length)], { type: 'image/jpeg' });
+      const bitmap = await createImageBitmap(blob);
+      if (bitmap.close) bitmap.close();
+      return blob;
+    } catch (error) {
+      console.warn('RAW 内嵌预览提取失败', error);
+      return null;
     }
   }
 
@@ -3430,6 +3530,9 @@
         content,
         background: state.publishBackground || '',
         backgroundImage: state.publishBackgroundImage || '',
+        backgroundZoom: state.publishBackgroundZoom,
+        backgroundX: state.publishBackgroundX,
+        backgroundY: state.publishBackgroundY,
         font: $('fontSelect').value || '',
         textColor: $('textColor').value || '',
         private: $('privateToggle').checked,
@@ -4222,6 +4325,19 @@
     $('mediaInput').addEventListener('change', (e) => {
       addFiles(e.target.files);
       e.target.value = '';
+    });
+
+    $('cardBgZoom').addEventListener('input', (e) => {
+      state.publishBackgroundZoom = Number(e.target.value) || 1;
+      applyEditorBackground();
+    });
+    $('cardBgX').addEventListener('input', (e) => {
+      state.publishBackgroundX = Number(e.target.value);
+      applyEditorBackground();
+    });
+    $('cardBgY').addEventListener('input', (e) => {
+      state.publishBackgroundY = Number(e.target.value);
+      applyEditorBackground();
     });
 
     $('bgImageInput').addEventListener('change', async (e) => {
