@@ -383,6 +383,7 @@
     min-height: 46px;
     text-align: center;
   }
+  #authLoggedView .auth-actions .btn:last-child { grid-column: 1 / -1; }
 
   .auth-backdrop {
     position: fixed;
@@ -1458,7 +1459,6 @@
       <h3>已登录</h3>
       <p style="color:#6b7280;font-size:14px;margin:0 0 16px">你现在可以发布和查看私密内容</p>
       <div class="auth-actions">
-        <button class="btn ghost" id="backfillBtn">补旧图缩略图</button>
         <button class="btn ghost" id="bgSettingsBtn">空间背景</button>
         <button class="btn ghost" id="logoutBtn">退出登录</button>
         <button class="btn primary" id="closeAuth2">关闭</button>
@@ -1720,7 +1720,6 @@
       authCancel: 'キャンセル',
       authLoggedTitle: 'ログイン済み',
       authLoggedDesc: '投稿と非公開コンテンツを管理できます',
-      authBackfill: '旧画像のサムネイル生成',
       authBg: 'スペース背景',
       authLogout: 'ログアウト',
       authClose: '閉じる',
@@ -1796,7 +1795,6 @@
       authCancel: '取消',
       authLoggedTitle: '已登录',
       authLoggedDesc: '你现在可以发布和查看私密内容',
-      authBackfill: '补旧图缩略图',
       authBg: '空间背景',
       authLogout: '退出登录',
       authClose: '关闭',
@@ -1872,7 +1870,6 @@
       authCancel: 'Cancel',
       authLoggedTitle: 'Signed in',
       authLoggedDesc: 'You can publish and see private posts',
-      authBackfill: 'Generate old thumbnails',
       authBg: 'Space background',
       authLogout: 'Sign out',
       authClose: 'Close',
@@ -1965,7 +1962,6 @@
     const loggedView = $('authLoggedView');
     loggedView.querySelector('h3').textContent = t('authLoggedTitle');
     loggedView.querySelector('p').textContent = t('authLoggedDesc');
-    $('backfillBtn').textContent = t('authBackfill');
     $('bgSettingsBtn').textContent = t('authBg');
     $('logoutBtn').textContent = t('authLogout');
     $('closeAuth2').textContent = t('authClose');
@@ -2958,76 +2954,6 @@
     throw lastError || new Error('上传失败');
   }
 
-  async function makeImageThumbFromUrl(url, maxSide) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      const bitmap = await createImageBitmap(blob);
-      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      if (bitmap.close) bitmap.close();
-      return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
-    } catch (e) {
-      console.warn('旧图缩略图失败', url, e);
-      return null;
-    }
-  }
-
-  async function backfillThumbs() {
-    if (!state.authed) return;
-
-    const targets = [];
-    for (const post of state.posts) {
-      for (const media of post.media || []) {
-        if (media.type === 'image' && !media.thumbUrl) targets.push({ post, media });
-      }
-    }
-
-    if (targets.length === 0) {
-      alert('当前已加载的内容都有缩略图了');
-      return;
-    }
-
-    if (!confirm(`有 ${targets.length} 张旧图没有缩略图，需要下载一次原图来生成（只做一次）。开始吗？`)) return;
-
-    let done = 0;
-    for (const { media } of targets) {
-      done += 1;
-      setStatus(`正在生成旧图缩略图 ${done}/${targets.length}...`);
-      const blob = await makeImageThumbFromUrl(media.url, 800);
-      if (!blob) continue;
-
-      const rawName = decodeURIComponent((media.url.split('/').pop() || 'image').split('?')[0]);
-      const thumbName = `thumbs/${rawName.replace(/\.[^.]+$/, '')}.jpg`;
-      try {
-        await uploadSmall(new File([blob], 'thumb.jpg', { type: 'image/jpeg' }), thumbName);
-        media.thumbUrl = `${B2_CONFIG.downloadUrl}/file/${B2_CONFIG.bucketName}/${thumbName.split('/').map(encodeURIComponent).join('/')}`;
-      } catch (e) {
-        console.warn('缩略图上传失败', e);
-      }
-    }
-
-    const touched = new Set(targets.map((t) => t.post));
-    for (const post of touched) {
-      try {
-        await apiJson('/api/b2-meta-update', {
-          bucketId: B2_CONFIG.bucketId,
-          metaFileName: post._fileName,
-          post
-        });
-      } catch (e) {
-        console.warn('metadata 更新失败', post._fileName, e);
-      }
-    }
-
-    setStatus('缩略图处理完成');
-    await loadPosts();
-  }
-
   async function uploadMultipart(file, fileName, onProgress) {
     const started = await apiJson('/api/b2-multipart', {
       action: 'start',
@@ -3792,7 +3718,6 @@
     $('authBackdrop').addEventListener('click', () => showAuthPanel(false));
     $('loginBtn').addEventListener('click', login);
     $('logoutBtn').addEventListener('click', logout);
-    $('backfillBtn').addEventListener('click', backfillThumbs);
     $('bgSettingsBtn').addEventListener('click', openBgModal);
     $('closeBgModal').addEventListener('click', closeBgModal);
     $('cancelBg').addEventListener('click', closeBgModal);
