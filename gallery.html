@@ -104,37 +104,38 @@
 
   .card-comment-preview {
     display: flex;
-    gap: 8px;
+    gap: 7px;
     align-items: flex-start;
-    background: #fff;
-    border-radius: 14px;
-    padding: 10px 12px;
-    box-shadow: var(--shadow);
+    margin: auto 12px 26px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(4px);
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    z-index: 2;
   }
-  .card-comment-preview:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(31,41,51,0.1); }
   .card-comment-preview .comment-avatar {
-    width: 26px;
-    height: 26px;
-    flex: 0 0 26px;
-    font-size: 12px;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    font-size: 11px;
   }
   .cpp-body { flex: 1; min-width: 0; }
-  .cpp-line { font-size: 13px; line-height: 1.5; word-break: break-word; }
-  .cpp-name { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  .cpp-line { font-size: 12px; line-height: 1.45; word-break: break-word; }
+  .cpp-name { color: var(--accent); font-weight: 600; margin-right: 5px; }
   .cpp-text {
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
   .cpp-meta {
-    margin-top: 3px;
-    font-size: 11px;
+    margin-top: 2px;
+    font-size: 10px;
     color: var(--muted);
     display: flex;
-    gap: 10px;
+    gap: 8px;
   }
   .card {
     background: var(--card);
@@ -2392,7 +2393,7 @@
     `;
 
     card.addEventListener('click', (e) => {
-      if (e.target.closest('a') || e.target.closest('.card-translate') || e.target.closest('.card-comment')) return;
+      if (e.target.closest('a') || e.target.closest('.card-translate') || e.target.closest('.card-comment') || e.target.closest('.card-comment-preview')) return;
       openDetail(post);
     });
 
@@ -2412,13 +2413,9 @@
       });
     }
 
-    const item = document.createElement('div');
-    item.className = 'post-item';
-    item.dataset.postId = postId;
-    item.appendChild(card);
     const preview = buildCommentPreview(post);
-    if (preview) item.appendChild(preview);
-    return item;
+    if (preview) card.insertBefore(preview, card.querySelector('.card-actions-left'));
+    return card;
   }
 
   // ================= 全屏详情 =================
@@ -3631,16 +3628,16 @@
   }
 
   function refreshCardCommentPreview(postId) {
-    const item = document.querySelector(`.post-item[data-post-id="${postId}"]`);
-    if (!item) return;
+    const card = document.querySelector(`.card[data-post-id="${postId}"]`);
+    if (!card) return;
     const post = state.posts.find((candidate) => postIdOf(candidate) === postId);
     if (!post) return;
 
-    const old = item.querySelector('.card-comment-preview');
+    const old = card.querySelector('.card-comment-preview');
     const fresh = buildCommentPreview(post);
     if (fresh) {
       if (old) old.replaceWith(fresh);
-      else item.appendChild(fresh);
+      else card.insertBefore(fresh, card.querySelector('.card-actions-left'));
     } else if (old) {
       old.remove();
     }
